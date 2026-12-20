@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1100" viewBox="0 0 1600 1100" role="img" aria-labelledby="title desc">
+  <title id="title">Omarchy Remote Mic — два параллельных потока</title>
+  <desc id="desc">MacBook и Linux независимо отправляют PCM s16le 48 кГц mono через SSH -T. На Linux remote-mic-receive принимает каждый поток: RemoteMic · MacBook и RemoteMic-02. Оба источника поступают в общий микшер PipeWire RemoteMic, затем в браузер или Voxtype.</desc>
+  <defs>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#153047" stroke-width="1" opacity="0.45"/></pattern>
+    <marker id="cyan" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L12 6L0 12Z" fill="#22d3ee"/></marker>
+    <marker id="green" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L12 6L0 12Z" fill="#34d399"/></marker>
+  </defs>
+  <rect width="1600" height="1100" fill="#020617"/>
+  <rect width="1600" height="1100" fill="url(#grid)"/>
+  <g font-family="monospace" fill="#e2e8f0">
+    <text x="70" y="88" font-size="42" font-weight="700">Omarchy Remote Mic</text>
+    <text x="70" y="137" font-size="25" fill="#94a3b8">Два отправителя · отдельные потоки · один общий микрофон</text>
+    <rect x="650" y="190" width="880" height="545" rx="28" fill="#071122" stroke="#23354d" stroke-width="2"/>
+    <text x="690" y="239" font-size="27" fill="#94a3b8">Linux · приём и источники</text>
+    <!-- Стрелки отрисованы до блоков. -->
+    <g fill="none" stroke-width="4">
+      <path d="M370 345H690" stroke="#22d3ee" marker-end="url(#cyan)"/>
+      <path d="M370 595H690" stroke="#34d399" marker-end="url(#green)"/>
+      <path d="M1030 345H1080" stroke="#22d3ee" marker-end="url(#cyan)"/>
+      <path d="M1030 595H1080" stroke="#34d399" marker-end="url(#green)"/>
+      <path d="M1285 410V470H1055V770H800V815" stroke="#22d3ee" marker-end="url(#cyan)"/>
+      <path d="M1365 660V790H870V815" stroke="#34d399" marker-end="url(#green)"/>
+      <path d="M835 935V995H500V1020" stroke="#22d3ee" marker-end="url(#cyan)"/>
+      <path d="M835 995H1170V1020" stroke="#34d399" marker-end="url(#green)"/>
+    </g>
+    <text x="408" y="290" font-size="27" fill="#22d3ee">SSH -T</text>
+    <text x="408" y="390" font-size="21" fill="#a5f3fc">PCM s16le</text>
+    <text x="408" y="422" font-size="21" fill="#a5f3fc">48 кГц mono</text>
+    <text x="408" y="540" font-size="27" fill="#34d399">SSH -T</text>
+    <text x="408" y="640" font-size="21" fill="#a7f3d0">PCM s16le</text>
+    <text x="408" y="672" font-size="21" fill="#a7f3d0">48 кГц mono</text>
+    <rect x="70" y="280" width="300" height="130" rx="20" fill="#082032" stroke="#22d3ee" stroke-width="2"/>
+    <text x="105" y="329" font-size="22" fill="#94a3b8">С именем</text>
+    <text x="105" y="376" font-size="34" font-weight="700">MacBook</text>
+    <rect x="70" y="530" width="300" height="130" rx="20" fill="#06261f" stroke="#34d399" stroke-width="2"/>
+    <text x="105" y="579" font-size="22" fill="#94a3b8">Без имени</text>
+    <text x="105" y="626" font-size="34" font-weight="700">Linux</text>
+    <rect x="690" y="280" width="340" height="130" rx="20" fill="#082032" stroke="#22d3ee" stroke-width="2"/>
+    <text x="715" y="327" font-size="21" fill="#94a3b8">Приём потока</text>
+    <text x="715" y="373" font-size="24">remote-mic-receive</text>
+    <rect x="690" y="530" width="340" height="130" rx="20" fill="#06261f" stroke="#34d399" stroke-width="2"/>
+    <text x="715" y="577" font-size="21" fill="#94a3b8">Приём потока</text>
+    <text x="715" y="623" font-size="24">remote-mic-receive</text>
+    <rect x="1080" y="280" width="410" height="130" rx="20" fill="#082032" stroke="#22d3ee" stroke-width="2"/>
+    <text x="1105" y="327" font-size="21" fill="#94a3b8">Источник 01</text>
+    <text x="1105" y="373" font-size="26" fill="#a5f3fc">RemoteMic · MacBook</text>
+    <rect x="1080" y="530" width="410" height="130" rx="20" fill="#06261f" stroke="#34d399" stroke-width="2"/>
+    <text x="1105" y="577" font-size="21" fill="#94a3b8">Источник 02</text>
+    <text x="1105" y="623" font-size="29" fill="#a7f3d0">RemoteMic-02</text>
+    <rect x="545" y="815" width="580" height="120" rx="22" fill="#0b1c2c" stroke="#67e8f9" stroke-width="2"/>
+    <text x="835" y="859" text-anchor="middle" font-size="23" fill="#94a3b8">Общий микшер PipeWire</text>
+    <text x="835" y="906" text-anchor="middle" font-size="36" font-weight="700" fill="#67e8f9">RemoteMic</text>
+    <rect x="330" y="1020" width="340" height="60" rx="16" fill="#082032" stroke="#22d3ee" stroke-width="2"/>
+    <text x="500" y="1060" text-anchor="middle" font-size="29">Браузер</text>
+    <text x="835" y="1060" text-anchor="middle" font-size="24" fill="#94a3b8">и / или</text>
+    <rect x="1000" y="1020" width="340" height="60" rx="16" fill="#06261f" stroke="#34d399" stroke-width="2"/>
+    <text x="1170" y="1060" text-anchor="middle" font-size="29">Voxtype</text>
+  </g>
+</svg>

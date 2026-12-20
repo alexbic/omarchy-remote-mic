@@ -1,0 +1,48 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';img-src data:;base-uri 'none'"><title>Omarchy Remote Mic · Руководство</title><style>
+*{box-sizing:border-box}
+html{background:#070e1b;color:#dbe5f3;scroll-padding-top:6rem;font:17px/1.65 system-ui,sans-serif}
+body{margin:0}
+main,nav>div,footer,header{max-width:980px;padding:0 clamp(16px,4vw,44px);margin:auto}
+header{display:flex;gap:10px;align-items:center;padding-top:28px;padding-bottom:18px;color:#90a5c4;font:13px monospace;letter-spacing:.08em}
+header i{background:#36eccd;width:10px;height:10px;border-radius:100%;box-shadow:0 0 15px #36eccd70}
+nav{position:sticky;top:0;background:#0b1426fa;z-index:3;border-block:1px solid #26364c}
+nav>div{display:flex;gap:8px 21px;flex-wrap:wrap;padding-block:11px}
+nav a{font-weight:600;font-size:14px;text-decoration:none}
+section{margin:40px 0 64px;overflow-wrap:anywhere}
+h1,h2,h3{line-height:1.19;color:#f5f8fc;letter-spacing:-.035em}
+h1{font-size:clamp(30px,5vw,48px)}
+h2{font-size:1.4em;margin-top:1.7em}
+a{color:#7ddaff;text-underline-offset:4px}
+a:hover{color:#62f6c0}
+section:target h1{color:#87f1cf}
+figure,.tab,pre{overflow:auto;border-radius:14px;border:1px solid #29394f;margin:24px 0;background:#020617}
+svg{display:block;width:100%;height:auto;min-width:700px}
+pre{padding:18px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+code{font: .9em/1.6 'JetBrains Mono',monospace;color:#7defda}
+pre code{color:#c3e9f7}
+th,td{text-align:left;vertical-align:top;padding:12px;border:1px solid #29394f}
+th{background:#1b3043}
+table{border-collapse:collapse;width:100%;font-size: .94em}
+li{margin-bottom:10px}
+strong{color:#fff}
+footer{color:#a5b5cf;margin-bottom:44px}
+aside{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+header{justify-content:space-between}header b{display:flex;align-items:center;gap:12px;color:#d6e5ef}header small{color:#8fc0d9}nav>div{justify-content:space-between}a:focus-visible{outline:3px solid #fcd786;outline-offset:3px}
+#start{margin-top:36px}#start h1{font-size:clamp(36px,6vw,68px);margin:.2em 0;letter-spacing:-.055em}#start h1 span{color:#60eac8}#start p{max-width:45em;color:#bcd0e4;font-size:1.1em}
+.eyebrow{font:600 13px monospace;letter-spacing:.12em;color:#73d9ed}aside{grid-template-columns:1fr 1fr;gap:18px}aside a{padding:20px;border:1px solid #28556a;border-radius:16px;background:linear-gradient(116deg,#102839,#0c1b2f);text-decoration:none;color:#cbe1f2;display:flex;flex-direction:column;gap:7px}
+aside a+a{border-color:#514371;background:linear-gradient(116deg,#211e40,#10182e)}aside a:hover{border-color:currentColor}aside b{font-size:23px;color:#74dfff}aside a+a b{color:#ccb9ff}aside code{margin-top:auto;padding-top:6px;color:#b2eedf}
+section+section{border-top:1px solid #29394f;padding-top:38px}section+section h1{font-size:clamp(29px,4vw,41px);margin:.3em 0 .8em}h2{font-size:1.32em}h2[id]:target{color:#7cfade}li::marker{color:#65d7bb}pre{border-left:3px solid #4ec9b3;font-size:.93em}pre code{user-select:all}figure{margin-inline:0}figure svg{min-width:720px}.tab{background:#0b172a}.tab table{min-width:525px}figcaption{padding:8px 16px;color:#b9cce1;font-size:.88em}.top{font-size:.9em}footer{border-top:1px solid #283a4f;padding-top:18px}footer a{float:right}
+@media(max-width:680px){html{font-size:16px;scroll-padding-top:8rem}header{font-size:12px}header small{display:none}nav>div{gap:6px 16px;justify-content:flex-start}nav a{font-size:13px}aside{grid-template-columns:1fr}aside a{font-size:15px;padding:14px}figure svg{min-width:660px}section{margin-bottom:36px}pre{padding:13px}td,th{padding:8px}.tab table{min-width:0;font-size:.85em}h2{font-size:1.22em}}
+@media print{nav,.top{display:none}figure,pre,aside{break-inside:avoid}svg,figure svg{min-width:0}*{print-color-adjust:exact}html{font-size:12px}}
+</style><body>
+<header><b><i></i> OMARCHY REMOTE MIC</b><small>PIPEWIRE &nbsp; / &nbsp; SSH &nbsp; / &nbsp; PCM 48 kHz</small></header>
+<nav aria-label="Разделы"><div><a href="#start">Обзор</a><a href="#install">Установка</a><a href="#clients">Отправители</a><a href="#architecture">Схемы</a><a href="#checks">Диагностика</a><a href="#security">Доступ</a></div></nav>
+<main><section id="start"><div class="eyebrow">РУКОВОДСТВО &nbsp; / &nbsp; LINUX</div>
+<h1>Omarchy <span>Remote Mic</span></h1>
+<p>Передайте звук с ноутбука на Linux по SSH. В звонке или диктовке выберите <strong>RemoteMic</strong> — общий вход, в котором слышны все подключённые микрофоны.</p>
+<aside><a href="#personal"><b>Personal ↘</b>Вы входите по SSH под владельцем рабочего стола. Установка без прав администратора.<code>--mode personal</code></a>
+<a href="#system"><b>System ↘</b>Разные учётные записи передают звук на один рабочий стол. Доступ выдаёт администратор.<code>--mode system</code></a></aside>
+{{overview}}
+<p>Один микрофон в меню без номера — общий вход. Подписанные или пронумерованные строки — отдельные каналы. Ничего регистрировать не нужно. Чтобы отключить передачу, остановите отправителя, а не только диктовку.</p></section>
+{{sections}}
+</main><footer>Omarchy Remote Mic · Автономное руководство <a href="#start">Наверх ↑</a></footer></body></html>

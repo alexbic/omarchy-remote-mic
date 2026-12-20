@@ -1,0 +1,351 @@
+#!/usr/bin/python3 -I
+"""Concurrent stdin PCM receivers; all coordination is local to this user's runtime."""
+import fcntl
+import json
+import os
+from pathlib import Path
+import resource
+import secrets
+import select
+import signal
+import stat
+import subprocess
+import sys
+import time
+
+
+CONFIG = '''context.spa-libs = {
+    audio.convert.* = audioconvert/libspa-audioconvert
+    support.* = support/libspa-support
+}
+context.modules = [
+    { name = libpipewire-module-protocol-native }
+    { name = libpipewire-module-client-node }
+    { name = libpipewire-module-adapter }
+    { name = libpipewire-module-combine-stream
+      args = {
+        combine.mode = source
+        node.name = RemoteMic
+        node.description = RemoteMic
+        audio.position = [ MONO ]
+        combine.props = {
+            audio.position = [ MONO ]
+            node.virtual = true
+            priority.session = 2450
+            remote.mix = v1
+            remote.labels = supported
+        }
+        stream.props = {
+            node.dont-fallback = true
+            node.dont-reconnect = true
+            stream.dont-remix = true
+        }
+        stream.rules = [ {
+            matches = [ {
+                media.class = Audio/Source
+                node.name = "~^RemoteMic-[0-9]+$"
+            } ]
+            actions = { create-stream = {
+                audio.position = [ MONO ]
+                combine.audio.position = [ MONO ]
+            } }
+        } ]
+      }
+    }
+]
+'''
+
+
+class ReceiverError(Exception):
+    pass
+
+
+def checked_directory(fd):
+    st = os.fstat(fd)
+    if not stat.S_ISDIR(st.st_mode) or st.st_uid != os.getuid() or stat.S_IMODE(st.st_mode) != 0o700:
+        raise ReceiverError('runtime directory must be owned by this uid and mode 0700')
+
+
+def runtime_directory():
+    root = os.environ.get('XDG_RUNTIME_DIR', '/run/user/' + str(os.getuid()))
+    if not os.path.isabs(root):
+        raise ReceiverError('XDG_RUNTIME_DIR must be absolute')
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
+    parent = os.open(root, flags)
+    try:
+        checked_directory(parent)
+        # Non-PAM SSH sessions and the sanitized bridge may lack XDG_RUNTIME_DIR.
+        # Give PipeWire children the same validated, UID-owned runtime as our locks.
+        os.environ.setdefault('XDG_RUNTIME_DIR', root)
+        try:
+            os.mkdir('remote-mic-receive', 0o700, dir_fd=parent)
+        except FileExistsError:
+            pass
+        fd = os.open('remote-mic-receive', flags, dir_fd=parent)
+        try:
+            checked_directory(fd)
+        except BaseException:
+            os.close(fd)
+            raise
+        return Path(root) / 'remote-mic-receive', fd
+    finally:
+        os.close(parent)
+
+
+def open_lock(dfd, name):
+    fd = os.open(name, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC,
+                 0o600, dir_fd=dfd)
+    st = os.fstat(fd)
+    if (not stat.S_ISREG(st.st_mode) or st.st_uid != os.getuid()
+            or stat.S_IMODE(st.st_mode) != 0o600 or st.st_nlink != 1):
+        os.close(fd)
+        raise ReceiverError('unsafe lock file: ' + name)
+    return fd
+
+
+def try_lock(fd, mode):
+    try:
+        fcntl.flock(fd, mode | fcntl.LOCK_NB)
+        return True
+    except BlockingIOError:
+        return False
+
+
+def reserve_number(dfd):
+    number = 1
+    while True:
+        fd = open_lock(dfd, 'channel-' + str(number) + '.lock')
+        if try_lock(fd, fcntl.LOCK_EX):
+            return number, fd
+        os.close(fd)
+        number += 1
+
+
+def dump_nodes():
+    try:
+        result = subprocess.run(['/usr/bin/pw-dump'], stdin=subprocess.DEVNULL,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                text=True, timeout=3, check=True)
+        nodes = json.loads(result.stdout)
+        if not isinstance(nodes, list):
+            raise ValueError('expected array')
+        return nodes
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        raise ReceiverError('pw-dump failed: ' + str(exc)) from exc
+
+
+def has_mixer(nodes):
+    mixers = [item.get('info', {}).get('props', {}) for item in nodes
+              if isinstance(item, dict)
+              and item.get('info', {}).get('props', {}).get('node.name') == 'RemoteMic']
+    if any(props.get('remote.mix') != 'v1' for props in mixers):
+        raise ReceiverError('migration required: existing RemoteMic has no remote.mix = v1; stop the old receiver first')
+    if len(mixers) > 1:
+        raise ReceiverError('multiple RemoteMic nodes exist; manual migration required')
+    return bool(mixers)
+
+
+def parse_label(args):
+    if not args:
+        return None
+    if len(args) == 2 and args[0] == "--name":
+        value = args[1]
+    elif (len(args) == 1 and isinstance(args[0], str)
+          and args[0].startswith("--name=")):
+        value = args[0][len("--name="):]
+    else:
+        raise ValueError("Invalid label arguments")
+    if not isinstance(value, str) or (value and not value.isprintable()):
+        raise ValueError("Invalid label arguments")
+    value = value.strip()
+    if len(value) > 64:
+        raise ValueError("Invalid label arguments")
+    return value or None
+
+
+def description_value(node_name, label):
+    if label is None:
+        return node_name
+    return json.dumps("RemoteMic · " + label, ensure_ascii=False)
+
+
+def channel_command(number, label=None):
+    name = 'RemoteMic-' + format(number, '02d')
+    props = ('{ media.class = Audio/Source node.name = ' + name
+             + ' node.description = ' + description_value(name, label)
+             + ' node.always-process = true node.virtual = true'
+             + ' priority.session = 1 remote.channel = v1 }')
+    return ['/usr/bin/pw-cat', '-p', '--raw', '--rate', '48000', '--channels', '1',
+            '--format', 's16', '--target', '0', '-P', props, '-']
+
+
+def detach_fds(keep):
+    # No /proc enumeration; no inherited SSH sockets, pipes or flock descriptions.
+    limit = resource.getrlimit(resource.RLIMIT_NOFILE)[1]
+    if limit == resource.RLIM_INFINITY:
+        limit = os.sysconf('SC_OPEN_MAX')
+    start = 0
+    for fd in sorted(keep):
+        os.closerange(start, fd)
+        start = fd + 1
+    os.closerange(start, limit)
+    null = os.open(os.devnull, os.O_RDWR)
+    for fd in (0, 1, 2):
+        os.dup2(null, fd)
+    if null > 2:
+        os.close(null)
+
+
+def stop_mixer(child):
+    # Popen owns this PID; never use pid files, killpg, pkill or discovered PIDs.
+    if child.poll() is not None:
+        return
+    child.terminate()
+    try:
+        child.wait(timeout=3)
+    except subprocess.TimeoutExpired:
+        child.kill()
+        child.wait()
+
+
+def supervise(directory, dfd, manager, notify):
+    child = None
+    config = None
+    lease = None
+    startup = None
+    try:
+        os.setsid()
+        detach_fds({dfd, manager, notify})
+        # A disconnected SSH session must not take down this session leader.
+        signal.signal(signal.SIGHUP, signal.SIG_IGN)
+        config = 'mixer-' + secrets.token_hex(16) + '.conf'
+        fd = os.open(config, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+                     0o600, dir_fd=dfd)
+        with os.fdopen(fd, 'w') as stream:
+            stream.write(CONFIG)
+        child = subprocess.Popen(['/usr/bin/pipewire', '-c', str(directory / config)],
+                                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                 stderr=subprocess.DEVNULL, close_fds=True)
+        deadline = time.monotonic() + 8
+        while True:
+            if child.poll() is not None:
+                raise ReceiverError('private mixer exited before becoming ready')
+            if has_mixer(dump_nodes()):
+                break
+            if time.monotonic() >= deadline:
+                raise ReceiverError('private mixer readiness timeout')
+            time.sleep(0.05)
+        os.write(notify, b'OK\n')
+        os.close(notify)
+        notify = None
+        lease = open_lock(dfd, 'lease.lock')
+        # Blocking flock wakes even when the last exec'ed pw-cat was SIGKILLed.
+        fcntl.flock(lease, fcntl.LOCK_EX)
+        startup = open_lock(dfd, 'start.lock')
+        fcntl.flock(startup, fcntl.LOCK_EX)
+        # Keep both locks through teardown. Entrants never block on SH while
+        # holding start.lock, so cleanup and a concurrent re-entry cannot deadlock.
+    except BaseException as exc:
+        if notify is not None:
+            try:
+                os.write(notify, ('ERROR: ' + str(exc))[:2048].encode())
+            except OSError:
+                pass
+    finally:
+        try:
+            if child is not None:
+                stop_mixer(child)
+        finally:
+            if config is not None:
+                try:
+                    os.unlink(config, dir_fd=dfd)
+                except FileNotFoundError:
+                    pass
+            # os._exit closes all coordination descriptors, including manager.
+            os._exit(0)
+
+
+def start_supervisor(directory, dfd, manager):
+    read_end, write_end = os.pipe2(os.O_CLOEXEC)
+    try:
+        pid = os.fork()
+    except BaseException:
+        os.close(read_end)
+        os.close(write_end)
+        raise
+    if pid == 0:
+        os.close(read_end)
+        supervise(directory, dfd, manager, write_end)
+        os._exit(1)
+    os.close(write_end)
+    try:
+        ready, _, _ = select.select([read_end], [], [], 12)
+        if not ready:
+            raise ReceiverError('mixer supervisor readiness timeout')
+        message = os.read(read_end, 4096)
+        if message != b'OK\n':
+            raise ReceiverError(message.decode(errors='replace') or 'mixer supervisor exited')
+    finally:
+        os.close(read_end)
+
+
+def acquire_channel(label=None):
+    directory, dfd = runtime_directory()
+    startup = lease = manager = channel = None
+    try:
+        startup = open_lock(dfd, 'start.lock')
+        lease = open_lock(dfd, 'lease.lock')
+        while True:
+            fcntl.flock(startup, fcntl.LOCK_EX)
+            if try_lock(lease, fcntl.LOCK_SH):
+                break
+            fcntl.flock(startup, fcntl.LOCK_UN)
+            time.sleep(0.02)
+        snapshot = dump_nodes()
+        present = has_mixer(snapshot)
+        if label is not None and present and not any(
+                item.get('info', {}).get('props', {}).get('node.name') == 'RemoteMic'
+                and item['info']['props'].get('remote.labels') == 'supported'
+                for item in snapshot if isinstance(item, dict)):
+            raise ReceiverError('old mixer: reconnect all senders before using --name')
+        manager = open_lock(dfd, 'manager.lock')
+        if try_lock(manager, fcntl.LOCK_EX):
+            if present:
+                raise ReceiverError('RemoteMic v1 is not managed by this runtime; migration required')
+            start_supervisor(directory, dfd, manager)
+            # Do NOT LOCK_UN: the supervisor inherited this same flock description.
+        elif not present:
+            raise ReceiverError('managed mixer is unavailable; retry after existing clients exit')
+        number, channel = reserve_number(dfd)
+        result = (number, channel, lease)
+        channel = lease = None
+        return result
+    finally:
+        for fd in (channel, manager, lease, startup, dfd):
+            if fd is not None:
+                os.close(fd)
+
+
+def main():
+    try:
+        label = parse_label(sys.argv[1:])
+    except ValueError:
+        print('usage: remote-mic-receive [--name LABEL] (up to 64 printable characters)', file=sys.stderr)
+        return 2
+    channel = lease = None
+    try:
+        number, channel, lease = acquire_channel(label)
+        os.set_inheritable(channel, True)
+        os.set_inheritable(lease, True)
+        os.execv('/usr/bin/pw-cat', channel_command(number, label))
+    except (ReceiverError, OSError) as exc:
+        print('remote-mic-receive: ' + str(exc), file=sys.stderr)
+        return 1
+    finally:
+        for fd in (channel, lease):
+            if fd is not None:
+                os.close(fd)
+
+
+if __name__ == '__main__':
+    sys.exit(main())
