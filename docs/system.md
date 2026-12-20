@@ -1,48 +1,68 @@
-# Установка и доступ
+# Installation and access
 
-Выберите один маршрут для каждого отправителя. Personal подходит, когда вы сами входите на Linux под владельцем графического сеанса. System позволяет выдать право передачи звука другим логинам, не передавая им ключ владельца. Оба режима могут принимать несколько микрофонов одновременно.
+**English** · [Русский](system.ru.md)
 
-## Что понадобится
+Use Personal for the desktop owner or System for other authorized SSH accounts. Both accept simultaneous senders.
 
-- Приёмник: Linux little-endian с работающим сеансом PipeWire и WirePlumber, модуль `libpipewire-module-combine-stream`, `python3` (3.10+), `pipewire`, `pw-cat` и `pw-dump` в `/usr/bin`. Для диагностики нужен `wpctl`. System рассчитан на Omarchy с systemd, sysusers, tmpfiles и Polkit.
-- Отправитель: захват аудио и SSH без псевдотерминала. Примеры для Mac требуют FFmpeg с AVFoundation, для Linux — `pw-record`. Сервер SSH уже должен быть настроен. Проверьте отпечаток ключа сервера по доверенному каналу и вход по ключу.
-- Работайте из корня доверенной копии проекта. Проверьте файлы перед запуском, особенно перед `pkexec`. Для архива без прав исполнения восстановите их: `chmod +x install.sh remote-mic-receive system/remotemic.py`. `--mode` выбирает установку, это не SSH-ключ. `--dry-run` только проверяет и показывает план.
+## Omarchy plugin · bundled Personal receiver
 
-## Personal · один владелец
+On the receiving desktop, review the repository and run:
 
-В терминале графического сеанса Linux, без повышения прав:
+```sh
+omarchy plugin add https://github.com/alexbic/omarchy-remote-mic.git --enable
+omarchy-shell alexbic.remote-mic status
+```
+
+Check the bundled receiver from the sender (replace `linux-box` with the verified desktop account alias):
+
+```sh
+ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes linux-box \
+  'test -x "$HOME/.config/omarchy/plugins/alexbic.remote-mic/remote-mic-receive" && /usr/bin/pw-dump >/dev/null && printf "READY\n"'
+```
+
+Use the bundled path in [sender commands](clients.md). No `install.sh` step is needed. Already using System or standalone Personal? Keep the current path. Enabling the plugin adds diagnostics, not a second audio stream.
+
+## Requirements
+
+- Receiver: little-endian Linux, Python 3.10+, PipeWire with `libpipewire-module-combine-stream`, `pw-cat`, `pw-dump`, WirePlumber and a running desktop session. The plugin needs Git and Omarchy Quattro with Quickshell IPC and PipeWire. System also requires systemd, sysusers, tmpfiles and Polkit.
+- Sender: microphone permission, FFmpeg with AVFoundation on macOS or `pw-record` on Linux. Verify the SSH host key and configure key authentication first.
+- For standalone installs, work from a reviewed, trusted checkout. If an archive lost executable bits, restore them with `chmod +x install.sh remote-mic-receive system/remotemic.py`. Check permissions before running any elevated command. `--dry-run` only previews changes.
+
+## Personal · standalone installation for one owner
+
+As the desktop user, without administrator privileges:
 
 ```sh
 ./install.sh --mode personal --dry-run
 ./install.sh --mode personal
 ```
 
-Результат — `~/.local/bin/remote-mic-receive` и служебный файл установки. Автозапуск не нужен. Если здесь уже работает версия, установленная вручную, установщик откажется её перезаписывать. Текущий приёмник можно оставить: для проверки System используйте другой абсолютный путь. Для перехода на управляемую установку сначала остановите свои отправители и сохраните старый скрипт под другим именем.
+The installer writes `~/.local/bin/remote-mic-receive` and an installation record. It refuses to overwrite an existing manual installation. Keep it to try System at a separate path, or stop senders and back up the old executable before migrating.
 
-Проверка **на отправителе** без включения микрофона. Замените `linux-box` на свой SSH-алиас для владельца сеанса:
+From the sender check the executable and PipeWire access without opening the microphone:
 
 ```sh
 ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes linux-box \
   'test -x "$HOME/.local/bin/remote-mic-receive" && /usr/bin/pw-dump >/dev/null && printf "READY\n"'
 ```
 
-`READY` означает, что файл исполняемый и соединение с PipeWire доступно. Это не проверка уровня звука.
+`READY` is not a signal test.
 
-## System · несколько учётных записей
+## System · multiple accounts
 
-**1. Установите службу.** В терминале того рабочего стола, куда пойдёт звук, проверьте имя через `id -un`. Для System нужен существующий обычный пользователь с UID от 1000. Канал принадлежит этому сеансу, а не любому активному рабочему столу. На компьютере с несколькими пользователями выбирается один получатель.
+**1. Install the broker.** Check `id -un` in the receiving desktop. Select one existing regular desktop user (UID ≥ 1000). Preview the plan:
 
 ```sh
 ./install.sh --mode system --desktop "$(id -un)" --dry-run
 ```
 
-Следующая команда запрашивает права администратора через Polkit. Она устанавливает исполняемые файлы в `/usr/local`, правила sysusers и tmpfiles, модули systemd и включает `remotemic.socket`. Она не меняет SSH, настройки PipeWire или список разрешённых отправителей. `pwd -P` нужен для физического пути без символьных ссылок.
+The following command requests administrator privileges. It installs files in `/usr/local`, sysusers and tmpfiles rules, and systemd units, then enables `remotemic.socket`. It neither changes SSH settings nor grants senders access. `pwd -P` resolves the physical directory.
 
 ```sh
 pkexec "$(pwd -P)/install.sh" --mode system --desktop "$(id -un)"
 ```
 
-**2. Включите мост.** Выполните от владельца графического сеанса без повышения прав:
+**2. Enable the bridge** as the desktop owner without elevation:
 
 ```sh
 systemctl --user daemon-reload
@@ -51,40 +71,38 @@ systemctl is-active remotemic.socket
 systemctl --user is-active remotemic-bridge.service
 ```
 
-Обе проверки должны показать `active`. До первого потока виртуального микрофона в меню не будет. Служебная учётная запись `remotemic` имеет оболочку `nologin`. Не входите под ней и не добавляйте отправителей в её служебную группу.
+Both checks should print `active`. The source appears only when a sender connects. Do not use the service account `remotemic` for SSH or add senders to its service group.
 
-**3. Разрешите отправителя.** Администратор заменяет `LOGIN` на уже существующую учётную запись для SSH. Это разрешение на передачу звука во все приложения, слушающие общий вход.
+**3. Grant access.** Replace `LOGIN` with an existing SSH account. This grants permission to inject sound into apps listening to the mix.
 
 ```sh
 pkexec /usr/bin/gpasswd -a LOGIN remotemic-users
 ```
 
-**4. Проверьте с отправителя** через новое SSH-соединение. Замените `sender@linux-box` на разрешённый логин и сервер. Старое соединение может сохранять прежние группы.
+**4. Verify** from the sender with a fresh connection. Replace `sender@linux-box` with the authorized account and host:
 
 ```sh
 ssh -T -S none -o BatchMode=yes -o StrictHostKeyChecking=yes sender@linux-box \
   'id -nG; test -x /usr/local/bin/remote-mic-receive && test -S /run/remotemic.sock && test -w /run/remotemic.sock && printf "READY\n"'
 ```
 
-В списке групп нужна `remotemic-users`. `READY` здесь подтверждает право записи в системный сокет, но не работу моста. Для проверки звука откройте новое соединение и выполните [пример для System](clients.md). Если клиент сохраняет старые сеансы, переподключитесь без переиспользования SSH-соединения.
+Look for `remotemic-users`. `READY` confirms socket access, not a working bridge. Try a [System sender](clients.md) without reusing an old SSH master after a group change.
 
-## Отзыв доступа и удаление
+## Revoke access and uninstall
 
-Чтобы **отозвать доступ** для будущих входов, замените `LOGIN` и выполните:
+To revoke future access replace `LOGIN` and run:
 
 ```sh
 pkexec /usr/bin/gpasswd -d LOGIN remotemic-users
 ```
 
-Это не закрывает уже действующие сессии. Учётные записи не удаляйте: удаление пользователя не является способом безопасно завершить его активные подключения.
-
-**Перед удалением** остановите отправители. Сохраните установочные файлы. Для Personal используйте:
+Existing sessions retain their groups. **Stop senders first.** From the trusted project root, for standalone Personal only:
 
 ```sh
 ./install.sh --mode personal --uninstall
 ```
 
-Для System согласуйте остановку со всеми отправителями, отзовите доступ ненужных логинов, затем в терминале владельца рабочего стола выполните:
+For System, coordinate with all senders, revoke grants as needed and run in the desktop owner's session:
 
 ```sh
 systemctl --user disable --now remotemic-bridge.service
@@ -92,6 +110,13 @@ pkexec "$(pwd -P)/install.sh" --mode system --desktop "$(id -un)" --uninstall
 systemctl --user daemon-reload
 ```
 
-Установщик сверяет список, права и контрольные суммы файлов. Он не удаляет системные учётные записи, группы и их участников. Повторная установка той же версии поверх неизменённых файлов допустима. При отличающихся файлах установщик откажется от замены. После полного удаления System оставшиеся системные имена требуют отдельной проверки администратором; не удаляйте чужие учётные записи. Автоматического перехода между режимами нет.
+The installer checks file ownership, modes and hashes. It leaves system accounts, groups and memberships in place. Review retained names before reinstalling. Do not delete unrelated accounts. No automatic fallback occurs between modes.
 
-[Подключить устройство](clients.md) · [Проверить звук](checks.md)
+Skip `--uninstall` for a bundled-only receiver. After stopping senders remove the plugin:
+
+```sh
+omarchy plugin disable alexbic.remote-mic
+omarchy plugin remove alexbic.remote-mic
+```
+
+[Connect a device](clients.md) · [Check audio](checks.md)

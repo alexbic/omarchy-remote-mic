@@ -1,45 +1,57 @@
-# Как передать звук с другого устройства
+# Send audio from another device
 
-[Установите приёмник](system.md) на компьютере, где нужен звук. Выберите **один** способ отправки для каждого микрофона. Если запустить приложение и команду терминала с одним и тем же микрофоном, в микс могут попасть две копии голоса.
+**English** · [Русский](clients.ru.md)
 
-## Приложение с полем «Удалённая команда»
+[Set up the receiver](system.md) first. Use one sender per microphone. Running an app and a terminal command for the same mic can duplicate your voice.
 
-Обычного поля SSH недостаточно: клиент должен уметь захватывать звук и передавать его в стандартный ввод удалённой команды. Это параметры совместимого клиента, а не названия кнопок конкретной программы.
+## Personal from the plugin directory
 
-| Поле | Что указать |
+Paste this into the remote command field for the bundled receiver:
+
+```sh
+exec "$HOME/.config/omarchy/plugins/alexbic.remote-mic/remote-mic-receive" --name "MacBook Air M1"
+```
+
+For the remaining Personal examples, replace `$HOME/.local/bin/remote-mic-receive` with `$HOME/.config/omarchy/plugins/alexbic.remote-mic/remote-mic-receive` if using the bundled receiver.
+
+## Apps with a remote command field
+
+The app must capture audio and write it to the remote process, not just open an SSH terminal.
+
+| Setting | Value |
 |---|---|
-| Сервер | Компьютер с Omarchy, например SSH-алиас `linux-box`, если программа читает настройки OpenSSH |
-| Пользователь | Personal: владелец сеанса. System: разрешённый SSH-логин из `remotemic-users` |
-| Доступ | Проверенный ключ сервера и настроенная аутентификация по SSH |
-| Устройство записи | Микрофон на отправителе; разрешите приложению доступ к нему |
-| Формат | PCM `s16le`, 48 000 Гц, моно, без заголовка и сжатия |
-| Канал | SSH exec, PTY выключен; поток звука пишется в `stdin` |
+| Server | Omarchy host, e.g. `linux-box` if aliases are supported |
+| User | Desktop owner for Personal; authorized member of `remotemic-users` for System |
+| Access | Verified host key and configured SSH authentication |
+| Input | Sender’s microphone, with permission granted |
+| Audio | Raw `s16le` PCM, 48 kHz, mono, no header or compression |
+| Channel | SSH exec, PTY off, audio written to `stdin` |
 
-**Personal с подписью** — скопируйте строку целиком в поле удалённой команды:
+**Standalone Personal, named:**
 
 ```sh
 exec "$HOME/.local/bin/remote-mic-receive" --name "MacBook Air M1"
 ```
 
-**Personal без подписи** — вместо предыдущей строки используйте:
+**Standalone Personal, automatic number:**
 
 ```sh
 exec "$HOME/.local/bin/remote-mic-receive"
 ```
 
-**System:** укажите системный путь. Чтобы убрать подпись, опустите параметр и его значение.
+**System:** omit the option and its value for automatic numbering.
 
 ```sh
-exec /usr/local/bin/remote-mic-receive --name "Ноутбук"
+exec /usr/local/bin/remote-mic-receive --name "Laptop"
 ```
 
-Не добавляйте кавычки вокруг всей строки. Путь заканчивается сразу после `receive`, затем идут пробел, **два** дефиса и `name`. Для имени с пробелами нужна своя пара прямых кавычек. Имя в этом примере фиксированное. Для текста, который вводит пользователь, см. последний раздел.
+Do not quote the entire command in an app field. Close the path quotes after `receive`, add a space, then two ASCII hyphens before `name`. Quote labels containing spaces separately. For dynamic names see the last section.
 
-Начните передачу и проверьте в Linux, что появился `RemoteMic`. Остановите отправку в приложении: канал исчезнет, а общий микрофон останется, если кто-то ещё передаёт звук.
+Start streaming and look for `RemoteMic`. Stop the sender. Its channel should disappear; the mix remains while another sender is connected.
 
-## Терминал macOS · Personal
+## macOS terminal · Personal
 
-Выполните проверку `READY` из [инструкции по установке](system.md). Во всех примерах замените `linux-box` до запуска. Эта команда использует стандартный микрофон, без видео:
+Run the [readiness check](system.md) and replace `linux-box` first. Use the default mic without video:
 
 ```sh
 ffmpeg -nostdin -v error -f avfoundation -i 'none:default' \
@@ -48,7 +60,7 @@ ffmpeg -nostdin -v error -f avfoundation -i 'none:default' \
   'exec "$HOME/.local/bin/remote-mic-receive" --name "MacBook Air M1"'
 ```
 
-В терминале внешние одинарные кавычки нужны: локальная оболочка передаёт всю удалённую команду в SSH как один аргумент. `$HOME` раскрывается на Linux, а не на Mac. Пример без подписи:
+Here the outer single quotes pass one command to SSH. Linux expands `$HOME`, not the Mac. Without a label:
 
 ```sh
 ffmpeg -nostdin -v error -f avfoundation -i 'none:default' \
@@ -57,17 +69,17 @@ ffmpeg -nostdin -v error -f avfoundation -i 'none:default' \
   'exec "$HOME/.local/bin/remote-mic-receive"'
 ```
 
-Чтобы выбрать другой микрофон, выведите список:
+To select another microphone, list devices:
 
 ```sh
 ffmpeg -hide_banner -f avfoundation -list_devices true -i ""
 ```
 
-Найдите устройство в разделе аудио. Если его индекс `1`, замените `none:default` на `none:1`. Список устройств может содержать серийные номера: не публикуйте его целиком. Остановить передачу можно сочетанием `Ctrl+C`.
+For audio index `1`, replace `none:default` with `none:1`. Keep the list private: it can include serial numbers. Stop with Ctrl+C.
 
-## Терминал macOS · System
+## macOS terminal · System
 
-Используйте логин из группы `remotemic-users`. Замените `sender@linux-box` на свою пару пользователя и сервера.
+Replace `sender@linux-box` with an authorized account and host.
 
 ```sh
 ffmpeg -nostdin -v error -f avfoundation -i 'none:default' \
@@ -76,9 +88,9 @@ ffmpeg -nostdin -v error -f avfoundation -i 'none:default' \
   'exec /usr/local/bin/remote-mic-receive --name "MacBook Air M1"'
 ```
 
-## Терминал Linux · Personal
+## Linux terminal · Personal
 
-На **другом** компьютере Linux с PipeWire и little-endian используйте `pw-record`. Выберите физический микрофон в настройках звука, проверьте `READY` и запустите:
+On a different little-endian Linux machine with PipeWire, select a physical mic, check `READY` and run:
 
 ```sh
 pw-record --raw --rate 48000 --channels 1 --format s16 - | \
@@ -86,7 +98,7 @@ pw-record --raw --rate 48000 --channels 1 --format s16 - | \
   'exec "$HOME/.local/bin/remote-mic-receive" --name "Linux Laptop"'
 ```
 
-## Терминал Linux · System
+## Linux terminal · System
 
 ```sh
 pw-record --raw --rate 48000 --channels 1 --format s16 - | \
@@ -94,40 +106,40 @@ pw-record --raw --rate 48000 --channels 1 --format s16 - | \
   'exec /usr/local/bin/remote-mic-receive --name "Linux Laptop"'
 ```
 
-Если выбран не тот вход, посмотрите `wpctl status -n` на отправителе и добавьте после `pw-record` параметр `--target` с точным именем нужного источника. Не подавайте `RemoteMic` обратно на тот же приёмник. Для остановки нажмите `Ctrl+C`.
+Use `wpctl status -n` on the sender and add `--target` followed by the exact source name to `pw-record` if needed. Never feed `RemoteMic` back into itself. Stop with Ctrl+C.
 
-## Свой клиент, Windows и мобильные устройства
+## Custom clients, Windows and mobile devices
 
-С Mac передачу на Linux проверяли вживую. Для Linux приведён пример команды; физические отправители на Linux, Windows и телефонах не проходили такую же проверку. Для собственного клиента достаточно следующего порядка действий:
+A physical Mac sender has been tested. Linux, Windows and mobile hardware have not had the same end-to-end check.
 
-1. Получите согласие на запись, откройте микрофон и преобразуйте сигнал в **моно, 48 000 отсчётов/с, знаковый 16-битный little-endian PCM**. Это 96 000 байт/с до накладных расходов SSH. Не передавайте WAV-заголовок, Opus, Base64, JSON или журналы вместе со звуком.
-2. Проверьте ключ сервера. Откройте отдельный SSH-канал без псевдотерминала и запустите одну из команд выше. `-T` отключает PTY, а `-n` применять нельзя: он отключает чтение входного потока. `BatchMode=yes` запрещает интерактивные запросы, а `StrictHostKeyChecking=yes` требует заранее известного ключа сервера.
-3. Пишите двоичные данные в `stdin` в темпе захвата. Обрабатывайте неполные записи. Читайте диагностический `stderr` отдельно. Не ждите приветствия или номера канала в `stdout`. Клиент не получает список подключений. При обрыве остановите захват и покажите ошибку, а не состояние «Подключено».
-4. При выключении остановите захват, закройте `stdin` (EOF) и дождитесь завершения команды. Следующее подключение создаст новый канал. Не обрывайте сеансы других отправителей.
+1. Get consent to capture audio. Send signed little-endian 16-bit mono PCM at 48,000 samples/s (96,000 bytes/s before SSH overhead). Do not mix in headers, Opus, Base64, JSON or logs.
+2. Verify the server key, open a new SSH channel without a PTY and run one of the commands above. Use `-T`, not `-n` (which disables stdin). `BatchMode=yes` prevents interactive prompts. `StrictHostKeyChecking=yes` requires a known host key.
+3. Pace writes to capture time, handle short writes and read `stderr` separately. Expect no greeting, channel number or list on `stdout`. Stop capture on failure and report the error.
+4. Close `stdin` to signal EOF, then wait for exit. A new connection gets a new channel. Never stop other senders.
 
-### Имя из формы
+### Labels from a form
 
-`--name "Ноутбук"` и `--name="Ноутбук"` равнозначны. Допускается до 64 печатных символов после обрезки обычных пробелов по краям, включая кириллицу. Переносы строк и табуляция недопустимы. Пустая строка, одни пробелы или отсутствие параметра дают номер. Подписи могут совпадать. Не помещайте в них секреты: они видны другим приложениям и могут попасть в список процессов.
+`--name "Laptop"` and `--name="Laptop"` are equivalent. Up to 64 printable characters after trimming outer spaces; no tabs or newlines. Missing or blank labels use automatic numbering. Names can repeat and may appear in process lists. Never put secrets in labels.
 
-OpenSSH передаёт **строку** удалённой оболочке. Проверка имени внутри приёмника происходит позже. Не склеивайте введённый текст с командой без экранирования и не применяйте `eval`. Для POSIX-совместимой удалённой оболочки в Python можно подготовить строку так:
+OpenSSH sends a command **string** to the remote shell. Receiver validation comes too late to protect the shell. Never concatenate unquoted input or use `eval`. For a POSIX remote shell and standalone paths:
 
 ```python
 import shlex
 
 def remote_command(label: str = "", *, system: bool = False) -> str:
     if label and not label.isprintable():
-        raise ValueError("Недопустимые символы")
+        raise ValueError("Invalid characters")
     label = label.strip()
     if len(label) > 64:
-        raise ValueError("Слишком длинное имя")
+        raise ValueError("Label too long")
     cmd = 'exec "$HOME/.local/bin/remote-mic-receive"'
     if system:
         cmd = 'exec /usr/local/bin/remote-mic-receive'
     return cmd + (" --name " + shlex.quote(label) if label else "")
 ```
 
-Передавайте возвращённую строку как один аргумент процесса SSH без локальной оболочки. Сервер выбирайте из настроенных доверенных подключений, отдельно от имени. Если оболочка сервера другая, используйте её правила экранирования либо отключите произвольные имена.
+Pass the result to SSH as one argument without a local shell. Choose hosts from trusted profiles independently of the label. For other remote shells use their quoting rules or disable arbitrary names.
 
-[Диагностика](checks.md) · [Как работает приёмник](architecture.md)
+[Diagnostics](checks.md) · [Architecture](architecture.md)
 
-Справочники: [FFmpeg / AVFoundation](https://ffmpeg.org/ffmpeg-devices.html) · [pw-record](https://docs.pipewire.org/page_man_pw-cat_1.html) · [OpenSSH](https://man.openbsd.org/ssh.1) · [параметры SSH](https://man.openbsd.org/ssh_config.5).
+References: [FFmpeg](https://ffmpeg.org/ffmpeg-devices.html) · [pw-record](https://docs.pipewire.org/page_man_pw-cat_1.html) · [OpenSSH](https://man.openbsd.org/ssh.1) · [SSH options](https://man.openbsd.org/ssh_config.5).

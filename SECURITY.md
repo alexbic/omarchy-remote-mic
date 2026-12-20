@@ -1,20 +1,24 @@
-# Кто может передавать звук
+# Who can send audio
 
-**Считайте каждый разрешённый микрофон участником разговора.** Любой отправитель может подать произвольный звук в диктовку или звонок. Не используйте подпись устройства для проверки личности. У сертификатов и ключей SSH своя задача: проверка соединения и входа.
+**English** · [Русский](SECURITY.ru.md)
 
-## Две границы доступа
+**Treat every authorized sender as a participant in the call.** They can inject arbitrary audio into dictation or a meeting. A device label is not proof of identity. SSH keys authenticate the connection, not the voice.
 
-- **Personal:** SSH-пользователь владеет сеансом PipeWire. Не давайте другим людям его пароль или личный ключ. Программа не ограничивает права обычной оболочки.
-- **System:** системный сокет принимает локальные процессы с правом записи, в том числе процессы членов `remotemic-users`. Проверка группы производится ядром при подключении. Это право действует и без SSH. Посредник получает UID отправителя от ядра, проверяет UID моста, а мост проверяет UID посредника. Отправителю не требуется доступ к сокету PipeWire рабочего стола. Это не защита от администратора или скомпрометированного владельца сеанса.
-- Не добавляйте пользователей в служебную группу `remotemic`. Не открывайте каталог `/run/user` для других логинов. Не отключайте проверку ключа сервера.
-- Для устройства без терминала администратор может ограничить отдельный ключ в OpenSSH через `restrict` и фиксированную команду. При этом динамические параметры клиента сами собой не передаются. Не выполняйте текст удалённой команды через `eval`. Установщик не изменяет SSH, PAM или ключи.
+The service runs inside Omarchy without a sandbox. It returns only state, counts and the default input category. Review code before enabling it. Disabling diagnostics does not restrict receiver execution.
 
-## Во время работы
+## Two access boundaries
 
-Звук идёт, пока работает отправитель, даже когда диктовка выключена. Приёмник не сохраняет PCM в файл. Подписи видны локальным приложениям и могут появляться в списке процессов. Служба пишет в журнал UID и события сеанса. Не включайте в подписи личные данные. Другие локальные приложения с правами на запись с микрофона могут слышать микс.
+- **Personal:** the SSH account owns the PipeWire session. Never share its password or private key. The receiver does not restrict normal shell access.
+- **System:** any local process with write access to the socket can connect, including members of `remotemic-users`, even without SSH. The kernel enforces permissions. The broker reads the sender UID and checks the bridge UID. The bridge verifies the broker UID. Senders do not need the desktop PipeWire socket. This does not protect against an administrator or a compromised desktop owner.
+- Never add senders to the `remotemic` service group, relax `/run/user` permissions or disable host key verification.
+- For appliances, consider an OpenSSH `restrict` key with a fixed command. Client arguments will not pass through automatically. Never `eval` a remote command. The installer does not change SSH, PAM or keys.
 
-В System лимит соединений общий для всех. Разрешённый отправитель может занять свободные каналы. Непрерывная передача не ограничена по времени. Для срочной остановки всех системных потоков владелец рабочего стола может остановить мост: `systemctl --user stop remotemic-bridge.service`. Это не останавливает Personal. Для постоянного отзыва следуйте [инструкции](docs/system.md): старые процессы сохраняют группы, а обычный вход по SSH остаётся возможным.
+## While streaming
 
-## Перед обновлением
+Audio continues even when dictation stops. The receiver does not save PCM. Local apps with capture permission can hear the mix. Labels can appear in process lists; service logs include UIDs and session events. Keep personal information out of labels.
 
-Проверяйте содержимое скриптов и доверяйте только собственной защищённой копии исходников. Не меняйте их во время установки. Контрольная сумма при удалении проверяет сохранность файлов, а не авторство. Изменившуюся версию установщик не перезаписывает. При отказе системной команды автоматического отката аккаунтов и состояния systemd нет. Проверьте файлы и службы перед повтором. Не отправляйте ключи, записи разговоров или необработанные журналы в публичные обсуждения.
+Authorized senders share the System connection limit and can occupy all slots. Continuous streams have no duration limit. For an emergency stop of all System streams, the desktop owner can run `systemctl --user stop remotemic-bridge.service`. This does not stop Personal. For permanent revocation follow the [access instructions](docs/system.md). Existing processes retain groups, and SSH access is separate.
+
+## Before updates
+
+Review scripts in a protected checkout. Do not edit them during installation. Removal checksums verify integrity, not authorship. The installer refuses changed files. Failed system operations do not automatically roll back accounts or systemd state. Check both before retrying. Never post keys, recordings or raw logs in public issues.

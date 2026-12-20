@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1700" height="1050" viewBox="0 0 1700 1050" role="img" aria-labelledby="title desc">
-  <title id="title">Omarchy Remote Mic — время жизни каналов</title>
-  <desc id="desc">Сначала подключается канал 01, затем канал 02. Канал 01 отключается, но 02 продолжает работать и общий RemoteMic остаётся. Новый отправитель занимает свободный канал 01. После завершения всех каналов общий RemoteMic исчезает.</desc>
+  <title id="title">Omarchy Remote Mic — channel lifetime</title>
+  <desc id="desc">01 starts, then 02. When 01 leaves, 02 remains. A new sender reuses 01. RemoteMic disappears after both leave.</desc>
   <defs>
     <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#153047" stroke-width="1" opacity="0.45"/></pattern>
     <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L12 6L0 12Z" fill="#22d3ee"/></marker>
@@ -10,8 +10,8 @@
   <rect width="1700" height="1050" fill="url(#grid)"/>
   <g font-family="monospace" fill="#e2e8f0">
     <text x="60" y="86" font-size="42" font-weight="700">Omarchy Remote Mic</text>
-    <text x="60" y="137" font-size="27" fill="#94a3b8">Общий вход доступен, пока подключён хотя бы один отправитель</text>
-    <!-- Цветные стрелки находятся позади карточек и полос. -->
+    <text x="60" y="137" font-size="27" fill="#94a3b8">The mix stays available while any sender is connected</text>
+
     <path d="M350 335H1620" fill="none" stroke="#22d3ee" stroke-width="3" marker-end="url(#arrow)"/>
     <path d="M470 530V680" fill="none" stroke="#22d3ee" stroke-width="3" marker-end="url(#arrow)"/>
     <path d="M720 645V680" fill="none" stroke="#34d399" stroke-width="3" marker-end="url(#emerald)"/>
@@ -27,32 +27,32 @@
       <rect x="1350" y="190" width="290" height="120" rx="18"/>
     </g>
     <g font-size="25" text-anchor="middle">
-      <text x="465" y="238" fill="#67e8f9">Занят 01</text><text x="465" y="279" fill="#94a3b8">Первый поток</text>
-      <text x="715" y="238" fill="#6ee7b7">Занят 02</text><text x="715" y="279" fill="#94a3b8">Два потока</text>
-      <text x="965" y="238" fill="#67e8f9">Ушёл 01</text><text x="965" y="279" fill="#94a3b8">02 остаётся</text>
-      <text x="1215" y="238" fill="#67e8f9">Снова 01</text><text x="1215" y="279" fill="#94a3b8">Снова два</text>
-      <text x="1495" y="238">Уходят все</text><text x="1495" y="279" fill="#94a3b8">Нет потоков</text>
+      <text x="465" y="238" fill="#67e8f9">01 joins</text><text x="465" y="279" fill="#94a3b8">First stream</text>
+      <text x="715" y="238" fill="#6ee7b7">02 joins</text><text x="715" y="279" fill="#94a3b8">Two streams</text>
+      <text x="965" y="238" fill="#67e8f9">01 leaves</text><text x="965" y="279" fill="#94a3b8">02 remains</text>
+      <text x="1215" y="238" fill="#67e8f9">01 reused</text><text x="1215" y="279" fill="#94a3b8">Two again</text>
+      <text x="1495" y="238">All leave</text><text x="1495" y="279" fill="#94a3b8">No streams</text>
     </g>
-    <text x="60" y="376" font-size="22" fill="#94a3b8">Время →</text>
-    <text x="60" y="463" font-size="30" fill="#67e8f9">Канал 01</text>
-    <text x="60" y="578" font-size="30" fill="#6ee7b7">Канал 02</text>
-    <text x="60" y="720" font-size="28">Общий</text>
+    <text x="60" y="376" font-size="22" fill="#94a3b8">Time →</text>
+    <text x="60" y="463" font-size="30" fill="#67e8f9">Channel 01</text>
+    <text x="60" y="578" font-size="30" fill="#6ee7b7">Channel 02</text>
+    <text x="60" y="720" font-size="28">Mix</text>
     <text x="60" y="763" font-size="30" fill="#67e8f9">RemoteMic</text>
     <rect x="350" y="410" width="500" height="90" rx="18" fill="#083344" stroke="#22d3ee" stroke-width="2"/>
-    <text x="600" y="466" text-anchor="middle" font-size="28" fill="#a5f3fc">Первый отправитель</text>
+    <text x="600" y="466" text-anchor="middle" font-size="28" fill="#a5f3fc">First sender</text>
     <rect x="1100" y="410" width="250" height="90" rx="18" fill="#083344" stroke="#22d3ee" stroke-width="2"/>
-    <text x="1225" y="449" text-anchor="middle" font-size="25" fill="#a5f3fc">Новый</text>
-    <text x="1225" y="482" text-anchor="middle" font-size="25" fill="#a5f3fc">отправитель</text>
-    <text x="975" y="462" text-anchor="middle" font-size="25" fill="#64748b">Свободен</text>
+    <text x="1225" y="449" text-anchor="middle" font-size="25" fill="#a5f3fc">New</text>
+    <text x="1225" y="482" text-anchor="middle" font-size="25" fill="#a5f3fc">sender</text>
+    <text x="975" y="462" text-anchor="middle" font-size="25" fill="#64748b">Free</text>
     <rect x="600" y="550" width="750" height="90" rx="18" fill="#063329" stroke="#34d399" stroke-width="2"/>
-    <text x="975" y="606" text-anchor="middle" font-size="28" fill="#a7f3d0">Продолжает работать после ухода 01</text>
+    <text x="975" y="606" text-anchor="middle" font-size="28" fill="#a7f3d0">Still active after 01 leaves</text>
     <rect x="350" y="690" width="1000" height="100" rx="18" fill="#0b2634" stroke="#67e8f9" stroke-width="2"/>
-    <text x="850" y="752" text-anchor="middle" font-size="31" fill="#a5f3fc">RemoteMic доступен непрерывно</text>
+    <text x="850" y="752" text-anchor="middle" font-size="31" fill="#a5f3fc">RemoteMic stays available</text>
     <rect x="1380" y="690" width="260" height="100" rx="18" fill="#0b1221" stroke="#475569" stroke-width="2" stroke-dasharray="8 7"/>
     <text x="1510" y="733" text-anchor="middle" font-size="26" fill="#94a3b8">RemoteMic</text>
-    <text x="1510" y="770" text-anchor="middle" font-size="26" fill="#94a3b8">исчезает</text>
+    <text x="1510" y="770" text-anchor="middle" font-size="26" fill="#94a3b8">removed</text>
     <rect x="60" y="860" width="1580" height="125" rx="22" fill="#071626" stroke="#23354d" stroke-width="2"/>
-    <text x="95" y="910" font-size="27" fill="#67e8f9">Свободный 01 можно занять снова, не прерывая 02.</text>
-    <text x="95" y="953" font-size="27" fill="#94a3b8">Общий RemoteMic исчезает только после завершения всех каналов.</text>
+    <text x="95" y="910" font-size="27" fill="#67e8f9">01 can be reused without interrupting 02.</text>
+    <text x="95" y="953" font-size="27" fill="#94a3b8">RemoteMic disappears only after the final sender disconnects.</text>
   </g>
 </svg>

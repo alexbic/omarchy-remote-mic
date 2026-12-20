@@ -1,58 +1,60 @@
-# Как работает RemoteMic
+# How RemoteMic works
 
-На передающем устройстве микрофон открывает клиент. На принимающем компьютере приложение видит обычный источник звука PipeWire. Сам `remote-mic-receive` не открывает физический микрофон, не записывает речь в файл и не занимается распознаванием.
+**English** · [Русский](architecture.ru.md)
 
-## Два пути до одного микшера
+The sender opens its physical microphone. On the receiving computer the app sees a regular PipeWire source. `remote-mic-receive` does not open a physical mic, save speech or transcribe it.
 
-**Personal.** SSH запускает приёмник в учётной записи рабочего стола. Ничего не слушает в фоне до подключения клиента.
+`Service.qml` answers `omarchy-shell alexbic.remote-mic status` on demand. It counts sources by system name without reading labels or opening a recording stream.
 
-**System.** SSH запускает только клиент системного сокета. Владелец рабочего стола заранее включает локальный мост. Даже если на устройстве установлены оба режима, абсолютный путь однозначно выбирает маршрут.
+## Two routes to one mixer
 
-![Права на передачу, системный посредник и пользовательский мост](access.svg)
+**Personal.** SSH runs the receiver as the desktop owner. No background receiver is needed before the first sender connects.
 
-- На `/run/remotemic.sock` действуют права `0660`, владелец `root`, группа `remotemic-users`. systemd активирует экземпляр `remotemic@.service` для каждого соединения. SSH-логин не получает доступа к чужому каталогу PipeWire.
-- Посредник работает под `remotemic`. Он получает UID подключившегося процесса через `SO_PEERCRED` и проверяет UID владельца моста. Сокет моста `in.sock` находится в `/run/remotemic-bridge` с правами каталога `2710`. Мост со своей стороны принимает только UID службы. Метка `--name` не участвует в проверке прав.
-- Системный клиент сам формирует служебный заголовок для локальных сокетов. По SSH передают **только PCM**. Мост проверяет подпись и запускает локальный приёмник с отдельными аргументами без shell. На отправитель не передаются другие каналы или аудио рабочего стола.
-- System ограничен 32 одновременными соединениями. Для заголовка предусмотрено 5 секунд, для отсутствия движения потока — 30 секунд, для завершения после EOF — 10 секунд. Нулевые аудиоотсчёты в паузах тоже считаются данными. Не останавливайте подачу байтов вместо выключения микрофона.
+**System.** SSH invokes a local socket client. The desktop owner enables a user bridge in advance. The absolute path selects the route even if both are installed.
 
-## От захвата до приложения
+![Sender permissions, system broker and desktop bridge](access.svg)
 
-![Параллельные потоки от двух отправителей](flow.svg)
+- `/run/remotemic.sock` is `0660 root:remotemic-users`. systemd activates one `remotemic@.service` per connection. SSH accounts need no access to another user's PipeWire directory.
+- The broker runs as `remotemic`, obtains the sender UID via `SO_PEERCRED` and checks the bridge owner's UID. `in.sock` lives under `/run/remotemic-bridge` (directory mode `2710`). The bridge only accepts the service UID. Labels are not credentials.
+- The client builds a header locally. Send **only PCM** over SSH. The bridge validates the label and invokes the receiver with separate arguments, without a shell. It sends no desktop or other channel audio back.
+- System allows 32 connections. Deadlines: five seconds for the header, 30 seconds without progress and ten seconds to finish after EOF. Silence still sends samples. Close the stream rather than pausing writes indefinitely.
 
-1. Клиент преобразует звук в монофонический поток `s16le` с частотой 48 кГц и передаёт по SSH без терминала. Приёмник читает `stdin`. Адрес сервера, проверку ключей и шифрование обеспечивает SSH. У скрипта нет сетевого слушателя. Можно использовать любой отправитель, который соблюдает [формат потока](clients.md).
-2. Для каждого подключения в сеансе рабочего стола запускается отдельный приёмник: напрямую в Personal или через мост в System. Скрипт проверяет подпись, находит или создаёт общий микшер, резервирует первый свободный номер и заменяет свой процесс на `pw-cat`. Тот получает PCM и создаёт виртуальный `Audio/Source` с системным именем вида `RemoteMic-01`.
-3. Модуль PipeWire `libpipewire-module-combine-stream` работает в режиме `source`. Правило выбирает источники `Audio/Source` по системному имени `^RemoteMic-[0-9]+$` и сводит сигналы в один монофонический вход `RemoteMic`. Имена вроде `RemoteMic-01` зарезервированы для этих каналов: посторонний источник с подходящим именем тоже может попасть в микс.
-4. Браузер, программа для звонков или Voxtype читает `RemoteMic`. Отдельный канал можно выбрать, чтобы слушать только одно устройство. Воспроизведение звука в обратную сторону в эту схему не входит.
+## From capture to application
 
-## Почему в списке больше одного микрофона
+![Two independent senders feeding the same mix](flow.svg)
 
-Пример для двух соединений, пришедших по очереди:
+1. The client sends mono `s16le` at 48 kHz over SSH without a terminal. The receiver reads `stdin`. SSH handles transport and authentication. The receiver opens no network listener. See [sender format](clients.md).
+2. Each connection launches a receiver directly or via the bridge. It validates the label, finds or starts the shared mixer, reserves the first free number and replaces itself with `pw-cat`. This creates a virtual `Audio/Source` such as `RemoteMic-01`.
+3. PipeWire's `libpipewire-module-combine-stream` in `source` mode mixes audio sources matching `^RemoteMic-[0-9]+$` into `RemoteMic`. Reserve those names: unrelated matching sources may enter the mix too.
+4. A browser, call app or Voxtype reads the mix or an individual channel. Reverse playback is independent.
 
-| Что видно по описанию | `node.name` | Что слышно |
+## Why more than one microphone appears
+
+| Description | `node.name` | Audio |
 |---|---|---|
-| `RemoteMic` | `RemoteMic` | Оба потока |
-| `RemoteMic · MacBook` | `RemoteMic-01` | Только первый, с `--name "MacBook"` |
-| `RemoteMic-02` | `RemoteMic-02` | Только второй, без подписи |
+| `RemoteMic` | `RemoteMic` | Both streams |
+| `RemoteMic · MacBook` | `RemoteMic-01` | First sender with `--name "MacBook"` |
+| `RemoteMic-02` | `RemoteMic-02` | Second sender without a label |
 
-Некоторые программы показывают системное имя вместо описания `node.description`. Подпись не меняет маршрутизацию. Если два клиента назовут себя одинаково, у них останутся разные номера. Имя задаёт отправитель, поэтому оно не подтверждает его личность.
+Some apps show system names rather than `node.description`. Duplicate labels are allowed. Labels affect neither routing nor identity.
 
-Микшер имеет `priority.session = 2450`, отдельные каналы — `1`. Это помогает выбрать общий вход по умолчанию, но явный выбор в приложении или сохранённые настройки могут иметь приоритет. Скрипт не записывает постоянный вход по умолчанию. Проверьте, какой микрофон слушает приложение до подключения и после него: оно может перейти на физический вход.
+The mix has `priority.session = 2450` and channels have `1`. A saved input or app setting can override this preference. The receiver does not write a persistent default. Check the actual input before and after disconnecting: an app may switch to a physical mic.
 
-## Что происходит при отключении
+## Disconnects
 
-![Канал 01 освобождается и используется повторно, пока 02 и общий вход продолжают работать](lifetime.svg)
+![Channel 01 is reused while 02 and the shared mix continue](lifetime.svg)
 
-Номера выделяет Linux, а не клиент. После отключения первого устройства второе сохраняет свой номер. Следующий отправитель может получить освободившийся `01`. При обычном завершении последнего потока исчезает и общий микрофон. При потере сети это происходит не обязательно сразу: SSH должен обнаружить разрыв. Молчание не равно отключению.
+Linux assigns numbers. When the first sender leaves, the second keeps its number. A new sender may reuse `01`. The mix disappears after the last connection ends. SSH can take time to detect a network failure. Silence is not a disconnect.
 
-### Для сопровождающих
+### Maintainer notes
 
-- Рабочий каталог — `remote-mic-receive` внутри `$XDG_RUNTIME_DIR` (если переменная не задана, используется `/run/user/<uid>`). Оба каталога должны принадлежать текущему пользователю и иметь режим `0700`. Файлы блокировок имеют режим `0600`.
-- `start.lock` упорядочивает запуск. `manager.lock` защищает единственный управляющий процесс. При первом подключении он запускает `pipewire -c` с временной конфигурацией для модуля микшера, не перезапуская системную аудиосессию.
-- `pw-cat` наследует блокировку `channel-N.lock` и общую блокировку `lease.lock`. После выхода процесса ядро освобождает их. Когда больше нет держателей общей блокировки, управляющий процесс завершает свой микшер и удаляет временную конфигурацию. Существующий файл блокировки сам по себе не означает занятый канал.
-- Суммируется аудио, а не текст. Нет выбора основного говорящего, разделения голосов или автоматического подавления эха. Если два устройства рядом, возможны эхо и перегрузка сигнала. Уменьшите уровень захвата на отправителях или остановите ненужный поток.
+- `remote-mic-receive` lives under `$XDG_RUNTIME_DIR` (fallback `/run/user/<uid>` for runtime data). Both directories must belong to the current user with mode `0700`. Locks use `0600`.
+- `start.lock` serializes startup. `manager.lock` protects the supervisor. It starts `pipewire -c` with a temporary mixer configuration without restarting desktop audio.
+- `pw-cat` inherits `channel-N.lock` and shared `lease.lock`. The kernel releases locks on exit. Once no shared lease remains the supervisor stops its own mixer and removes the configuration. Lock file existence alone does not mean a slot is in use.
+- This mixes sound, not text. There is no speaker arbitration, voice separation or echo cancellation. For echo or clipping reduce capture gain or stop a redundant sender.
 
-## Доверие и доступ
+## Trust and access
 
-Используйте только доверенные устройства. Обычный ключ SSH может давать доступ ко всей учётной записи, а не только к микрофону. Не раздавайте личный ключ другим пользователям. Скрипт не настраивает SSH и не изолирует приложения друг от друга. Локальные программы с доступом к источникам могут читать общий звук или отдельные каналы. Не подключайте отправитель во время конфиденциального звонка без согласия участников.
+Use trusted devices only. Ordinary SSH keys may grant full account access. Do not share private keys. Apps with recording access can hear the mix or individual channels. Get consent before connecting during a private call.
 
-[Быстрый старт](../README.md) · [Диагностика](checks.md) · [PipeWire Combine Stream](https://docs.pipewire.org/page_module_combine_stream.html)
+[Quick start](../README.md) · [Diagnostics](checks.md) · [PipeWire Combine Stream](https://docs.pipewire.org/page_module_combine_stream.html)

@@ -27,7 +27,13 @@ class Links(HTMLParser):
 
 class GuideTests(unittest.TestCase):
     def test_single_page(self):
-        target = ROOT / 'docs/index.html'
+        for locale, filename, other in [('en', 'index.html', 'index.ru.html'),
+                                        ('ru', 'index.ru.html', 'index.html')]:
+            with self.subTest(locale=locale):
+                self.check_guide(locale, filename, other)
+
+    def check_guide(self, locale, filename, other):
+        target = ROOT / 'docs' / filename
         self.assertTrue(target.is_file(), 'Missing offline GitHub Pages guide')
         parser = Links()
         page = target.read_text()
@@ -39,6 +45,15 @@ class GuideTests(unittest.TestCase):
         self.assertTrue((ROOT / 'docs/.nojekyll').exists())
         self.assertIn('--mode system', page)
         self.assertIn('--mode personal', page)
+
+        self.assertIn(f'<html lang="{locale}">', page)
+        self.assertIn(f'href="{other}"', page)
+        self.assertNotRegex(page, r'href="(?!https:)[^"]+\.md"')
+        self.assertEqual(page.count('<svg '), 4)
+        self.assertIn('omarchy-shell alexbic.remote-mic status', page)
+        self.assertRegex(page, r'<h2 id="personal">(?:Omarchy plugin|Плагин Omarchy)')
+        self.assertIn('personal', parser.ids)
+        self.assertIn('system', parser.ids)
 
     def test_public_commands(self):
         for f in [ROOT / 'README.md', *sorted((ROOT / 'docs').glob('*.md'))]:

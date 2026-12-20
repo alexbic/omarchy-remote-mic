@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "alexbic.remote-mic",
+  "name": "Omarchy Remote Mic",
+  "version": "0.1.0",
+  "author": "Omarchy Remote Mic contributors",
+  "description": "Use remote microphones over SSH and check the PipeWire mix, channel count and default input from Omarchy Shell.",
+  "license": "MIT",
+  "kinds": ["service"],
+  "entryPoints": {
+    "service": "Service.qml"
+  }
+}

@@ -1,0 +1,600 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';img-src data:;base-uri 'none'"><title>Omarchy Remote Mic · Руководство</title><style>
+*{box-sizing:border-box}
+html{background:#070e1b;color:#dbe5f3;scroll-padding-top:6rem;font:17px/1.65 system-ui,sans-serif}
+body{margin:0}
+main,nav>div,footer,header{max-width:980px;padding:0 clamp(16px,4vw,44px);margin:auto}
+header{display:flex;gap:10px;align-items:center;padding-top:28px;padding-bottom:18px;color:#90a5c4;font:13px monospace;letter-spacing:.08em}
+header i{background:#36eccd;width:10px;height:10px;border-radius:100%;box-shadow:0 0 15px #36eccd70}
+nav{position:sticky;top:0;background:#0b1426fa;z-index:3;border-block:1px solid #26364c}
+nav>div{display:flex;gap:8px 21px;flex-wrap:wrap;padding-block:11px}
+nav a{font-weight:600;font-size:14px;text-decoration:none}
+section{margin:40px 0 64px;overflow-wrap:anywhere}
+h1,h2,h3{line-height:1.19;color:#f5f8fc;letter-spacing:-.035em}
+h1{font-size:clamp(30px,5vw,48px)}
+h2{font-size:1.4em;margin-top:1.7em}
+a{color:#7ddaff;text-underline-offset:4px}
+a:hover{color:#62f6c0}
+section:target h1{color:#87f1cf}
+figure,.tab,pre{overflow:auto;border-radius:14px;border:1px solid #29394f;margin:24px 0;background:#020617}
+svg{display:block;width:100%;height:auto;min-width:700px}
+pre{padding:18px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+code{font: .9em/1.6 'JetBrains Mono',monospace;color:#7defda}
+pre code{color:#c3e9f7}
+th,td{text-align:left;vertical-align:top;padding:12px;border:1px solid #29394f}
+th{background:#1b3043}
+table{border-collapse:collapse;width:100%;font-size: .94em}
+li{margin-bottom:10px}
+strong{color:#fff}
+footer{color:#a5b5cf;margin-bottom:44px}
+aside{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+header{justify-content:space-between}header b{display:flex;align-items:center;gap:12px;color:#d6e5ef}header small{color:#8fc0d9}nav>div{justify-content:space-between}a:focus-visible{outline:3px solid #fcd786;outline-offset:3px}
+#start{margin-top:36px}#start h1{font-size:clamp(36px,6vw,68px);margin:.2em 0;letter-spacing:-.055em}#start h1 span{color:#60eac8}#start p{max-width:45em;color:#bcd0e4;font-size:1.1em}
+.eyebrow{font:600 13px monospace;letter-spacing:.12em;color:#73d9ed}aside{grid-template-columns:1fr 1fr;gap:18px}aside a{padding:20px;border:1px solid #28556a;border-radius:16px;background:linear-gradient(116deg,#102839,#0c1b2f);text-decoration:none;color:#cbe1f2;display:flex;flex-direction:column;gap:7px}
+aside a+a{border-color:#514371;background:linear-gradient(116deg,#211e40,#10182e)}aside a:hover{border-color:currentColor}aside b{font-size:23px;color:#74dfff}aside a+a b{color:#ccb9ff}aside code{margin-top:auto;padding-top:6px;color:#b2eedf}
+section+section{border-top:1px solid #29394f;padding-top:38px}section+section h1{font-size:clamp(29px,4vw,41px);margin:.3em 0 .8em}h2{font-size:1.32em}h2[id]:target{color:#7cfade}li::marker{color:#65d7bb}pre{border-left:3px solid #4ec9b3;font-size:.93em}pre code{user-select:all}figure{margin-inline:0}figure svg{min-width:720px}.tab{background:#0b172a}.tab table{min-width:525px}figcaption{padding:8px 16px;color:#b9cce1;font-size:.88em}.top{font-size:.9em}footer{border-top:1px solid #283a4f;padding-top:18px}footer a{float:right}
+@media(max-width:680px){html{font-size:16px;scroll-padding-top:8rem}header{font-size:12px}header small{display:none}nav>div{gap:6px 16px;justify-content:flex-start}nav a{font-size:13px}aside{grid-template-columns:1fr}aside a{font-size:15px;padding:14px}figure svg{min-width:660px}section{margin-bottom:36px}pre{padding:13px}td,th{padding:8px}.tab table{min-width:0;font-size:.85em}h2{font-size:1.22em}}
+@media print{nav,.top{display:none}figure,pre,aside{break-inside:avoid}svg,figure svg{min-width:0}*{print-color-adjust:exact}html{font-size:12px}}
+header{flex-wrap:wrap}header a{font:600 15px system-ui;letter-spacing:0}header small{margin-left:auto}header b{letter-spacing:0}
+</style><body>
+<header><b><i></i> OMARCHY REMOTE MIC</b><small>PIPEWIRE &nbsp; / &nbsp; SSH &nbsp; / &nbsp; PCM 48 kHz</small><a lang="en" hreflang="en" href="index.html">English</a></header>
+<nav aria-label="Разделы"><div><a href="#start">Обзор</a><a href="#install">Установка</a><a href="#clients">Отправители</a><a href="#architecture">Схемы</a><a href="#checks">Диагностика</a><a href="#security">Доступ</a></div></nav>
+<main><section id="start"><div class="eyebrow">Руководство &nbsp; / &nbsp; LINUX</div>
+<h1>Omarchy <span>Remote Mic</span></h1>
+<p>Передайте звук с ноутбука на Linux по SSH. В звонке или диктовке выберите <strong>RemoteMic</strong> — общий вход, в котором слышны все подключённые микрофоны.</p>
+<aside><a href="#personal"><b>Personal ↘</b>Вы входите по SSH под владельцем рабочего стола. Встроенный приёмник работает без прав администратора.<code>omarchy plugin add</code></a>
+<a href="#system"><b>System ↘</b>Разные учётные записи передают звук на один рабочий стол. Доступ выдаёт администратор.<code>--mode system</code></a></aside>
+<figure tabindex="0" aria-label="Два независимых канала и один общий микрофон."><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 390" width="1200" height="390" role="img" aria-labelledby="overview.ru-overviewTitle">
+<title id="overview.ru-overviewTitle">Два микрофона. Один вход.</title>
+<defs><pattern id="overview.ru-overviewGrid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#183047"/></pattern>
+<marker id="overview.ru-overviewEnd" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#86b6cc"/></marker></defs>
+<rect width="1200" height="390" fill="#081424"/><rect width="1200" height="390" fill="url(#overview.ru-overviewGrid)"/>
+<g font-family="DejaVu Sans,sans-serif"><text x="41" y="61" font-size="31" fill="#ffffff" font-weight="bold">Два микрофона. Один вход.</text>
+<text x="1155" y="59" text-anchor="end" fill="#5ce4ca" letter-spacing="3" font-size="18">OMARCHY REMOTE MIC</text>
+<path d="M272 147H357" stroke="#86b6cc" stroke-width="3" fill="none" marker-end="url(#overview.ru-overviewEnd)"/>
+<path d="M272 273H357" stroke="#86b6cc" stroke-width="3" fill="none" marker-end="url(#overview.ru-overviewEnd)"/>
+<path d="M716 147H759Q788 147 788 176V190Q788 210 808 210H856" stroke="#86b6cc" stroke-width="3" fill="none" marker-end="url(#overview.ru-overviewEnd)"/>
+<path d="M716 273H759Q788 273 788 244V230Q788 210 808 210H856" stroke="#86b6cc" stroke-width="3" fill="none" marker-end="url(#overview.ru-overviewEnd)"/>
+<g transform="translate(40,106)" text-anchor="middle"><rect width="232" height="82" rx="14" fill="#0b182a"/><rect width="232" height="82" rx="14" fill="#72d8ff" fill-opacity=".075" stroke="#72d8ff" stroke-width="1.5"/><text x="116.0" y="34" fill="#72d8ff" font-size="24" font-weight="bold">MacBook</text><text x="116.0" y="63" fill="#d1deed" font-size="18">SSH · 48 кГц</text></g>
+<g transform="translate(40,232)" text-anchor="middle"><rect width="232" height="82" rx="14" fill="#0b182a"/><rect width="232" height="82" rx="14" fill="#72d8ff" fill-opacity=".075" stroke="#72d8ff" stroke-width="1.5"/><text x="116.0" y="34" fill="#72d8ff" font-size="24" font-weight="bold">Linux</text><text x="116.0" y="63" fill="#d1deed" font-size="18">SSH · 48 кГц</text></g>
+<g transform="translate(366,106)" text-anchor="middle"><rect width="350" height="82" rx="14" fill="#0b182a"/><rect width="350" height="82" rx="14" fill="#bda6ff" fill-opacity=".075" stroke="#bda6ff" stroke-width="1.5"/><text x="175.0" y="34" fill="#bda6ff" font-size="24" font-weight="bold">RemoteMic · MacBook</text><text x="175.0" y="63" fill="#d1deed" font-size="18">с подписью</text></g>
+<g transform="translate(366,232)" text-anchor="middle"><rect width="350" height="82" rx="14" fill="#0b182a"/><rect width="350" height="82" rx="14" fill="#bda6ff" fill-opacity=".075" stroke="#bda6ff" stroke-width="1.5"/><text x="175.0" y="34" fill="#bda6ff" font-size="24" font-weight="bold">RemoteMic-02</text><text x="175.0" y="63" fill="#d1deed" font-size="18">номер от приёмника</text></g>
+<g transform="translate(865,169)" text-anchor="middle"><rect width="292" height="82" rx="14" fill="#0b182a"/><rect width="292" height="82" rx="14" fill="#52ecc0" fill-opacity=".075" stroke="#52ecc0" stroke-width="1.5"/><text x="146.0" y="34" fill="#52ecc0" font-size="24" font-weight="bold">RemoteMic</text><text x="146.0" y="63" fill="#d1deed" font-size="18">общий вход</text></g>
+<text x="41" y="363" fill="#afc7dd" font-size="20">Personal или System   /   Все каналы звучат одновременно   /   Выбор в штатном меню Linux</text></g></svg><figcaption>Два независимых канала и один общий микрофон.</figcaption></figure>
+<p>Выберите в меню звука общий вход или отдельный канал по имени или номеру. Чтобы отключить передачу, остановите отправителя, а не только диктовку.</p></section>
+<section id="install"><div class="eyebrow">01 / 05</div>
+<h1>Установка и доступ</h1>
+<p><a href="index.html#install">English</a> · <strong>Русский</strong></p>
+<p>Выберите один маршрут для каждого отправителя. Personal подходит, когда вы сами входите на Linux под владельцем графического сеанса. System позволяет выдать право передачи звука другим логинам, не передавая им ключ владельца. Оба режима могут принимать несколько микрофонов одновременно.</p>
+<h2 id="personal">Плагин Omarchy · встроенный приёмник Personal</h2>
+<p>Проверьте исходники и выполните на принимающем рабочем столе:</p>
+<pre><code class="language-sh">omarchy plugin add https://github.com/alexbic/omarchy-remote-mic.git --enable
+omarchy-shell alexbic.remote-mic status
+</code></pre>
+<p>Проверка с отправителя (замените <code>linux-box</code> на проверенный алиас владельца сеанса):</p>
+<pre><code class="language-sh">ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes linux-box \
+  'test -x &quot;$HOME/.config/omarchy/plugins/alexbic.remote-mic/remote-mic-receive&quot; &amp;&amp; /usr/bin/pw-dump &gt;/dev/null &amp;&amp; printf &quot;READY\n&quot;'
+</code></pre>
+<p>Используйте путь из папки плагина в <a href="#clients">команде отправителя</a>. Запускать <code>install.sh</code> не нужно. Если уже работает System или отдельная установка Personal, сохраните текущий путь. Плагин добавит диагностику, а не второй поток.</p>
+<h2>Что понадобится</h2>
+<ul>
+<li>Приёмник: Linux little-endian с работающим сеансом PipeWire и WirePlumber, модуль <code>libpipewire-module-combine-stream</code>, <code>python3</code> (3.10+), <code>pipewire</code>, <code>pw-cat</code> и <code>pw-dump</code> в <code>/usr/bin</code>. Для диагностики нужен <code>wpctl</code>. Для плагина нужны Git и Omarchy Quattro с модулями IPC и PipeWire в Quickshell. System рассчитан на Omarchy с systemd, sysusers, tmpfiles и Polkit.</li>
+<li>Отправитель: захват аудио и SSH без псевдотерминала. Примеры для Mac требуют FFmpeg с AVFoundation, для Linux — <code>pw-record</code>. Сервер SSH уже должен быть настроен. Проверьте отпечаток ключа сервера по доверенному каналу и вход по ключу.</li>
+<li>Работайте из корня доверенной копии проекта. Проверьте файлы перед запуском, особенно перед <code>pkexec</code>. Для архива без прав исполнения восстановите их: <code>chmod +x install.sh remote-mic-receive system/remotemic.py</code>. <code>--mode</code> выбирает установку, это не SSH-ключ. <code>--dry-run</code> только проверяет и показывает план.</li>
+</ul>
+<h2>Personal · отдельная установка для одного владельца</h2>
+<p>В терминале графического сеанса Linux, без повышения прав:</p>
+<pre><code class="language-sh">./install.sh --mode personal --dry-run
+./install.sh --mode personal
+</code></pre>
+<p>Результат — <code>~/.local/bin/remote-mic-receive</code> и служебный файл установки. Автозапуск не нужен. Если здесь уже работает версия, установленная вручную, установщик откажется её перезаписывать. Текущий приёмник можно оставить: для проверки System используйте другой абсолютный путь. Для перехода на управляемую установку сначала остановите свои отправители и сохраните старый скрипт под другим именем.</p>
+<p>Проверка <strong>на отправителе</strong> без включения микрофона. Замените <code>linux-box</code> на свой SSH-алиас для владельца сеанса:</p>
+<pre><code class="language-sh">ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes linux-box \
+  'test -x &quot;$HOME/.local/bin/remote-mic-receive&quot; &amp;&amp; /usr/bin/pw-dump &gt;/dev/null &amp;&amp; printf &quot;READY\n&quot;'
+</code></pre>
+<p><code>READY</code> означает, что файл исполняемый и соединение с PipeWire доступно. Это не проверка уровня звука.</p>
+<h2 id="system">System · несколько учётных записей</h2>
+<p><strong>1. Установите службу.</strong> В терминале того рабочего стола, куда пойдёт звук, проверьте имя через <code>id -un</code>. Для System нужен существующий обычный пользователь с UID от 1000. Канал принадлежит этому сеансу, а не любому активному рабочему столу. На компьютере с несколькими пользователями выбирается один получатель.</p>
+<pre><code class="language-sh">./install.sh --mode system --desktop &quot;$(id -un)&quot; --dry-run
+</code></pre>
+<p>Следующая команда запрашивает права администратора через Polkit. Она устанавливает исполняемые файлы в <code>/usr/local</code>, правила sysusers и tmpfiles, модули systemd и включает <code>remotemic.socket</code>. Она не меняет SSH, настройки PipeWire или список разрешённых отправителей. <code>pwd -P</code> нужен для физического пути без символьных ссылок.</p>
+<pre><code class="language-sh">pkexec &quot;$(pwd -P)/install.sh&quot; --mode system --desktop &quot;$(id -un)&quot;
+</code></pre>
+<p><strong>2. Включите мост.</strong> Выполните от владельца графического сеанса без повышения прав:</p>
+<pre><code class="language-sh">systemctl --user daemon-reload
+systemctl --user enable --now remotemic-bridge.service
+systemctl is-active remotemic.socket
+systemctl --user is-active remotemic-bridge.service
+</code></pre>
+<p>Обе проверки должны показать <code>active</code>. До первого потока виртуального микрофона в меню не будет. Служебная учётная запись <code>remotemic</code> имеет оболочку <code>nologin</code>. Не входите под ней и не добавляйте отправителей в её служебную группу.</p>
+<p><strong>3. Разрешите отправителя.</strong> Администратор заменяет <code>LOGIN</code> на уже существующую учётную запись для SSH. Это разрешение на передачу звука во все приложения, слушающие общий вход.</p>
+<pre><code class="language-sh">pkexec /usr/bin/gpasswd -a LOGIN remotemic-users
+</code></pre>
+<p><strong>4. Проверьте с отправителя</strong> через новое SSH-соединение. Замените <code>sender@linux-box</code> на разрешённый логин и сервер. Старое соединение может сохранять прежние группы.</p>
+<pre><code class="language-sh">ssh -T -S none -o BatchMode=yes -o StrictHostKeyChecking=yes sender@linux-box \
+  'id -nG; test -x /usr/local/bin/remote-mic-receive &amp;&amp; test -S /run/remotemic.sock &amp;&amp; test -w /run/remotemic.sock &amp;&amp; printf &quot;READY\n&quot;'
+</code></pre>
+<p>В списке групп нужна <code>remotemic-users</code>. <code>READY</code> здесь подтверждает право записи в системный сокет, но не работу моста. Для проверки звука откройте новое соединение и выполните <a href="#clients">пример для System</a>. Если клиент сохраняет старые сеансы, переподключитесь без переиспользования SSH-соединения.</p>
+<h2>Отзыв доступа и удаление</h2>
+<p>Чтобы <strong>отозвать доступ</strong> для будущих входов, замените <code>LOGIN</code> и выполните:</p>
+<pre><code class="language-sh">pkexec /usr/bin/gpasswd -d LOGIN remotemic-users
+</code></pre>
+<p>Это не закрывает уже действующие сессии. Учётные записи не удаляйте: удаление пользователя не является способом безопасно завершить его активные подключения.</p>
+<p><strong>Перед удалением</strong> остановите отправители. Сохраните установочные файлы. Для отдельной установки Personal используйте:</p>
+<pre><code class="language-sh">./install.sh --mode personal --uninstall
+</code></pre>
+<p>Для System согласуйте остановку со всеми отправителями, отзовите доступ ненужных логинов, затем в терминале владельца рабочего стола выполните:</p>
+<pre><code class="language-sh">systemctl --user disable --now remotemic-bridge.service
+pkexec &quot;$(pwd -P)/install.sh&quot; --mode system --desktop &quot;$(id -un)&quot; --uninstall
+systemctl --user daemon-reload
+</code></pre>
+<p>Установщик сверяет список, права и контрольные суммы файлов. Он не удаляет системные учётные записи, группы и их участников. Повторная установка той же версии поверх неизменённых файлов допустима. При отличающихся файлах установщик откажется от замены. После полного удаления System оставшиеся системные имена требуют отдельной проверки администратором; не удаляйте чужие учётные записи. Автоматического перехода между режимами нет.</p>
+<p>Если приёмник установлен только внутри плагина, шаги с <code>--uninstall</code> не нужны. После остановки отправителей удалите плагин командами:</p>
+<pre><code class="language-sh">omarchy plugin disable alexbic.remote-mic
+omarchy plugin remove alexbic.remote-mic
+</code></pre>
+<p><a href="#clients">Подключить устройство</a> · <a href="#checks">Проверить звук</a></p>
+<a class="top" href="#start">Наверх ↑</a></section>
+<section id="clients"><div class="eyebrow">02 / 05</div>
+<h1>Как передать звук с другого устройства</h1>
+<p><a href="index.html#clients">English</a> · <strong>Русский</strong></p>
+<p><a href="#install">Установите приёмник</a> на компьютере, где нужен звук. Выберите <strong>один</strong> способ отправки для каждого микрофона. Если запустить приложение и команду терминала с одним и тем же микрофоном, в микс могут попасть две копии голоса.</p>
+<h2>Personal из папки плагина</h2>
+<p>Для встроенного приёмника вставьте эту строку в поле удалённой команды:</p>
+<pre><code class="language-sh">exec &quot;$HOME/.config/omarchy/plugins/alexbic.remote-mic/remote-mic-receive&quot; --name &quot;MacBook Air M1&quot;
+</code></pre>
+<p>В примерах Personal ниже используется отдельная установка. Если у вас только плагин, замените <code>$HOME/.local/bin/remote-mic-receive</code> на <code>$HOME/.config/omarchy/plugins/alexbic.remote-mic/remote-mic-receive</code>.</p>
+<h2>Приложение с полем «Удалённая команда»</h2>
+<p>Обычного поля SSH недостаточно: клиент должен уметь захватывать звук и передавать его в стандартный ввод удалённой команды. Это параметры совместимого клиента, а не названия кнопок конкретной программы.</p>
+<div class="tab"><table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>Что указать</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Сервер</td>
+<td>Компьютер с Omarchy, например SSH-алиас <code>linux-box</code>, если программа читает настройки OpenSSH</td>
+</tr>
+<tr>
+<td>Пользователь</td>
+<td>Personal: владелец сеанса. System: разрешённый SSH-логин из <code>remotemic-users</code></td>
+</tr>
+<tr>
+<td>Доступ</td>
+<td>Проверенный ключ сервера и настроенная аутентификация по SSH</td>
+</tr>
+<tr>
+<td>Устройство записи</td>
+<td>Микрофон на отправителе; разрешите приложению доступ к нему</td>
+</tr>
+<tr>
+<td>Формат</td>
+<td>PCM <code>s16le</code>, 48 000 Гц, моно, без заголовка и сжатия</td>
+</tr>
+<tr>
+<td>Канал</td>
+<td>SSH exec, PTY выключен; поток звука пишется в <code>stdin</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Personal с подписью</strong> — скопируйте строку целиком в поле удалённой команды:</p>
+<pre><code class="language-sh">exec &quot;$HOME/.local/bin/remote-mic-receive&quot; --name &quot;MacBook Air M1&quot;
+</code></pre>
+<p><strong>Personal без подписи</strong> — вместо предыдущей строки используйте:</p>
+<pre><code class="language-sh">exec &quot;$HOME/.local/bin/remote-mic-receive&quot;
+</code></pre>
+<p><strong>System:</strong> укажите системный путь. Чтобы убрать подпись, опустите параметр и его значение.</p>
+<pre><code class="language-sh">exec /usr/local/bin/remote-mic-receive --name &quot;Laptop&quot;
+</code></pre>
+<p>Не добавляйте кавычки вокруг всей строки. Путь заканчивается сразу после <code>receive</code>, затем идут пробел, <strong>два</strong> дефиса и <code>name</code>. Для имени с пробелами нужна своя пара прямых кавычек. Имя в этом примере фиксированное. Для текста, который вводит пользователь, см. последний раздел.</p>
+<p>Начните передачу и проверьте в Linux, что появился <code>RemoteMic</code>. Остановите отправку в приложении: канал исчезнет, а общий микрофон останется, если кто-то ещё передаёт звук.</p>
+<h2>Терминал macOS · Personal</h2>
+<p>Выполните проверку <code>READY</code> из <a href="#install">инструкции по установке</a>. Во всех примерах замените <code>linux-box</code> до запуска. Эта команда использует стандартный микрофон, без видео:</p>
+<pre><code class="language-sh">ffmpeg -nostdin -v error -f avfoundation -i 'none:default' \
+  -ac 1 -ar 48000 -f s16le - | \
+  ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes linux-box \
+  'exec &quot;$HOME/.local/bin/remote-mic-receive&quot; --name &quot;MacBook Air M1&quot;'
+</code></pre>
+<p>В терминале внешние одинарные кавычки нужны: локальная оболочка передаёт всю удалённую команду в SSH как один аргумент. <code>$HOME</code> раскрывается на Linux, а не на Mac. Пример без подписи:</p>
+<pre><code class="language-sh">ffmpeg -nostdin -v error -f avfoundation -i 'none:default' \
+  -ac 1 -ar 48000 -f s16le - | \
+  ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes linux-box \
+  'exec &quot;$HOME/.local/bin/remote-mic-receive&quot;'
+</code></pre>
+<p>Чтобы выбрать другой микрофон, выведите список:</p>
+<pre><code class="language-sh">ffmpeg -hide_banner -f avfoundation -list_devices true -i &quot;&quot;
+</code></pre>
+<p>Найдите устройство в разделе аудио. Если его индекс <code>1</code>, замените <code>none:default</code> на <code>none:1</code>. Список устройств может содержать серийные номера: не публикуйте его целиком. Остановить передачу можно сочетанием <code>Ctrl+C</code>.</p>
+<h2>Терминал macOS · System</h2>
+<p>Используйте логин из группы <code>remotemic-users</code>. Замените <code>sender@linux-box</code> на свою пару пользователя и сервера.</p>
+<pre><code class="language-sh">ffmpeg -nostdin -v error -f avfoundation -i 'none:default' \
+  -ac 1 -ar 48000 -f s16le - | \
+  ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes sender@linux-box \
+  'exec /usr/local/bin/remote-mic-receive --name &quot;MacBook Air M1&quot;'
+</code></pre>
+<h2>Терминал Linux · Personal</h2>
+<p>На <strong>другом</strong> компьютере Linux с PipeWire и little-endian используйте <code>pw-record</code>. Выберите физический микрофон в настройках звука, проверьте <code>READY</code> и запустите:</p>
+<pre><code class="language-sh">pw-record --raw --rate 48000 --channels 1 --format s16 - | \
+  ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes linux-box \
+  'exec &quot;$HOME/.local/bin/remote-mic-receive&quot; --name &quot;Linux Laptop&quot;'
+</code></pre>
+<h2>Терминал Linux · System</h2>
+<pre><code class="language-sh">pw-record --raw --rate 48000 --channels 1 --format s16 - | \
+  ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes sender@linux-box \
+  'exec /usr/local/bin/remote-mic-receive --name &quot;Linux Laptop&quot;'
+</code></pre>
+<p>Если выбран не тот вход, посмотрите <code>wpctl status -n</code> на отправителе и добавьте после <code>pw-record</code> параметр <code>--target</code> с точным именем нужного источника. Не подавайте <code>RemoteMic</code> обратно на тот же приёмник. Для остановки нажмите <code>Ctrl+C</code>.</p>
+<h2>Свой клиент, Windows и мобильные устройства</h2>
+<p>С Mac передачу на Linux проверяли вживую. Для Linux приведён пример команды; физические отправители на Linux, Windows и телефонах не проходили такую же проверку. Для собственного клиента достаточно следующего порядка действий:</p>
+<ol>
+<li>Получите согласие на запись, откройте микрофон и преобразуйте сигнал в <strong>моно, 48 000 отсчётов/с, знаковый 16-битный little-endian PCM</strong>. Это 96 000 байт/с до накладных расходов SSH. Не передавайте WAV-заголовок, Opus, Base64, JSON или журналы вместе со звуком.</li>
+<li>Проверьте ключ сервера. Откройте отдельный SSH-канал без псевдотерминала и запустите одну из команд выше. <code>-T</code> отключает PTY, а <code>-n</code> применять нельзя: он отключает чтение входного потока. <code>BatchMode=yes</code> запрещает интерактивные запросы, а <code>StrictHostKeyChecking=yes</code> требует заранее известного ключа сервера.</li>
+<li>Пишите двоичные данные в <code>stdin</code> в темпе захвата. Обрабатывайте неполные записи. Читайте диагностический <code>stderr</code> отдельно. Не ждите приветствия или номера канала в <code>stdout</code>. Клиент не получает список подключений. При обрыве остановите захват и покажите ошибку, а не состояние «Подключено».</li>
+<li>При выключении остановите захват, закройте <code>stdin</code> (EOF) и дождитесь завершения команды. Следующее подключение создаст новый канал. Не обрывайте сеансы других отправителей.</li>
+</ol>
+<h3>Имя из формы</h3>
+<p><code>--name "Laptop"</code> и <code>--name="Laptop"</code> равнозначны. Допускается до 64 печатных символов после обрезки обычных пробелов по краям, включая кириллицу. Переносы строк и табуляция недопустимы. Пустая строка, одни пробелы или отсутствие параметра дают номер. Подписи могут совпадать. Не помещайте в них секреты: они видны другим приложениям и могут попасть в список процессов.</p>
+<p>OpenSSH передаёт <strong>строку</strong> удалённой оболочке. Проверка имени внутри приёмника происходит позже. Не склеивайте введённый текст с командой без экранирования и не применяйте <code>eval</code>. Для POSIX-совместимой удалённой оболочки в Python можно подготовить строку так:</p>
+<pre><code class="language-python">import shlex
+
+def remote_command(label: str = &quot;&quot;, *, system: bool = False) -&gt; str:
+    if label and not label.isprintable():
+        raise ValueError(&quot;Недопустимые символы&quot;)
+    label = label.strip()
+    if len(label) &gt; 64:
+        raise ValueError(&quot;Слишком длинное имя&quot;)
+    cmd = 'exec &quot;$HOME/.local/bin/remote-mic-receive&quot;'
+    if system:
+        cmd = 'exec /usr/local/bin/remote-mic-receive'
+    return cmd + (&quot; --name &quot; + shlex.quote(label) if label else &quot;&quot;)
+</code></pre>
+<p>Передавайте возвращённую строку как один аргумент процесса SSH без локальной оболочки. Сервер выбирайте из настроенных доверенных подключений, отдельно от имени. Если оболочка сервера другая, используйте её правила экранирования либо отключите произвольные имена.</p>
+<p><a href="#checks">Диагностика</a> · <a href="#architecture">Как работает приёмник</a></p>
+<p>Справочники: <a href="https://ffmpeg.org/ffmpeg-devices.html">FFmpeg / AVFoundation</a> · <a href="https://docs.pipewire.org/page_man_pw-cat_1.html">pw-record</a> · <a href="https://man.openbsd.org/ssh.1">OpenSSH</a> · <a href="https://man.openbsd.org/ssh_config.5">параметры SSH</a>.</p>
+<a class="top" href="#start">Наверх ↑</a></section>
+<section id="architecture"><div class="eyebrow">03 / 05</div>
+<h1>Как работает RemoteMic</h1>
+<p><a href="index.html#architecture">English</a> · <strong>Русский</strong></p>
+<p>На передающем устройстве микрофон открывает клиент. На принимающем компьютере приложение видит обычный источник звука PipeWire. Сам <code>remote-mic-receive</code> не открывает физический микрофон, не записывает речь в файл и не занимается распознаванием.</p>
+<p>Служба <code>Service.qml</code> отвечает на <code>omarchy-shell alexbic.remote-mic status</code> по запросу. Она считает источники по системным именам, не читает подписи и не открывает аудиопоток.</p>
+<h2>Два пути до одного микшера</h2>
+<p><strong>Personal.</strong> SSH запускает приёмник в учётной записи рабочего стола. Ничего не слушает в фоне до подключения клиента.</p>
+<p><strong>System.</strong> SSH запускает только клиент системного сокета. Владелец рабочего стола заранее включает локальный мост. Даже если на устройстве установлены оба режима, абсолютный путь однозначно выбирает маршрут.</p>
+<figure tabindex="0" aria-label="Права на передачу, системный посредник и пользовательский мост"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 290" width="1200" height="290" role="img" aria-labelledby="access.ru-accessTitle">
+<title id="access.ru-accessTitle">System   /   Путь к рабочему столу</title>
+<defs><pattern id="access.ru-accessGrid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#183047"/></pattern>
+<marker id="access.ru-accessEnd" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#86b6cc"/></marker></defs>
+<rect width="1200" height="290" fill="#081424"/><rect width="1200" height="290" fill="url(#access.ru-accessGrid)"/>
+<g font-family="DejaVu Sans,sans-serif"><text x="41" y="61" font-size="31" fill="#ffffff" font-weight="bold">System   /   Путь к рабочему столу</text>
+<text x="1155" y="59" text-anchor="end" fill="#5ce4ca" letter-spacing="3" font-size="18">OMARCHY REMOTE MIC</text>
+<path d="M228 160h37" stroke="#86b6cc" stroke-width="3" fill="none" marker-end="url(#access.ru-accessEnd)"/>
+<path d="M467 160h37" stroke="#86b6cc" stroke-width="3" fill="none" marker-end="url(#access.ru-accessEnd)"/>
+<path d="M706 160h37" stroke="#86b6cc" stroke-width="3" fill="none" marker-end="url(#access.ru-accessEnd)"/>
+<path d="M945 160h37" stroke="#86b6cc" stroke-width="3" fill="none" marker-end="url(#access.ru-accessEnd)"/>
+<g transform="translate(34,119)" text-anchor="middle"><rect width="194" height="82" rx="14" fill="#0b182a"/><rect width="194" height="82" rx="14" fill="#72d8ff" fill-opacity=".075" stroke="#72d8ff" stroke-width="1.5"/><text x="97.0" y="34" fill="#72d8ff" font-size="21" font-weight="bold">SSH</text><text x="97.0" y="63" fill="#d1deed" font-size="18">remotemic-users</text></g>
+<g transform="translate(273,119)" text-anchor="middle"><rect width="194" height="82" rx="14" fill="#0b182a"/><rect width="194" height="82" rx="14" fill="#72d8ff" fill-opacity=".075" stroke="#72d8ff" stroke-width="1.5"/><text x="97.0" y="34" fill="#72d8ff" font-size="21" font-weight="bold">UNIX-сокет</text><text x="97.0" y="63" fill="#d1deed" font-size="18">remotemic.sock</text></g>
+<g transform="translate(512,119)" text-anchor="middle"><rect width="194" height="82" rx="14" fill="#0b182a"/><rect width="194" height="82" rx="14" fill="#bda6ff" fill-opacity=".075" stroke="#bda6ff" stroke-width="1.5"/><text x="97.0" y="34" fill="#bda6ff" font-size="21" font-weight="bold">Посредник</text><text x="97.0" y="63" fill="#d1deed" font-size="18">remotemic</text></g>
+<g transform="translate(751,119)" text-anchor="middle"><rect width="194" height="82" rx="14" fill="#0b182a"/><rect width="194" height="82" rx="14" fill="#bda6ff" fill-opacity=".075" stroke="#bda6ff" stroke-width="1.5"/><text x="97.0" y="34" fill="#bda6ff" font-size="21" font-weight="bold">Мост</text><text x="97.0" y="63" fill="#d1deed" font-size="18">UID сеанса</text></g>
+<g transform="translate(990,119)" text-anchor="middle"><rect width="194" height="82" rx="14" fill="#0b182a"/><rect width="194" height="82" rx="14" fill="#52ecc0" fill-opacity=".075" stroke="#52ecc0" stroke-width="1.5"/><text x="97.0" y="34" fill="#52ecc0" font-size="21" font-weight="bold">RemoteMic</text><text x="97.0" y="63" fill="#d1deed" font-size="18">PipeWire</text></g>
+<text x="41" y="263" fill="#afc7dd" font-size="20">Права на входе: группа отправителей. Внутри: проверка UID службы и владельца моста.</text></g></svg><figcaption>Права на передачу, системный посредник и пользовательский мост</figcaption></figure>
+<ul>
+<li>На <code>/run/remotemic.sock</code> действуют права <code>0660</code>, владелец <code>root</code>, группа <code>remotemic-users</code>. systemd активирует экземпляр <code>remotemic@.service</code> для каждого соединения. SSH-логин не получает доступа к чужому каталогу PipeWire.</li>
+<li>Посредник работает под <code>remotemic</code>. Он получает UID подключившегося процесса через <code>SO_PEERCRED</code> и проверяет UID владельца моста. Сокет моста <code>in.sock</code> находится в <code>/run/remotemic-bridge</code> с правами каталога <code>2710</code>. Мост со своей стороны принимает только UID службы. Метка <code>--name</code> не участвует в проверке прав.</li>
+<li>Системный клиент сам формирует служебный заголовок для локальных сокетов. По SSH передают <strong>только PCM</strong>. Мост проверяет подпись и запускает локальный приёмник с отдельными аргументами без shell. На отправитель не передаются другие каналы или аудио рабочего стола.</li>
+<li>System ограничен 32 одновременными соединениями. Для заголовка предусмотрено 5 секунд, для отсутствия движения потока — 30 секунд, для завершения после EOF — 10 секунд. Нулевые аудиоотсчёты в паузах тоже считаются данными. Не останавливайте подачу байтов вместо выключения микрофона.</li>
+</ul>
+<h2>От захвата до приложения</h2>
+<figure tabindex="0" aria-label="Параллельные потоки от двух отправителей"><svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1100" viewBox="0 0 1600 1100" role="img" aria-labelledby="flow.ru-title flow.ru-desc">
+  <title id="flow.ru-title">Omarchy Remote Mic — два параллельных потока</title>
+  <desc id="flow.ru-desc">MacBook и Linux независимо отправляют PCM s16le 48 кГц mono через SSH -T. На Linux remote-mic-receive принимает каждый поток: RemoteMic · MacBook и RemoteMic-02. Оба источника поступают в общий микшер PipeWire RemoteMic, затем в браузер или Voxtype.</desc>
+  <defs>
+    <pattern id="flow.ru-grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#153047" stroke-width="1" opacity="0.45"/></pattern>
+    <marker id="flow.ru-cyan" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L12 6L0 12Z" fill="#22d3ee"/></marker>
+    <marker id="flow.ru-green" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L12 6L0 12Z" fill="#34d399"/></marker>
+  </defs>
+  <rect width="1600" height="1100" fill="#020617"/>
+  <rect width="1600" height="1100" fill="url(#flow.ru-grid)"/>
+  <g font-family="monospace" fill="#e2e8f0">
+    <text x="70" y="88" font-size="42" font-weight="700">Omarchy Remote Mic</text>
+    <text x="70" y="137" font-size="25" fill="#94a3b8">Два отправителя · отдельные потоки · один общий микрофон</text>
+    <rect x="650" y="190" width="880" height="545" rx="28" fill="#071122" stroke="#23354d" stroke-width="2"/>
+    <text x="690" y="239" font-size="27" fill="#94a3b8">Linux · приём и источники</text>
+    <!-- Стрелки отрисованы до блоков. -->
+    <g fill="none" stroke-width="4">
+      <path d="M370 345H690" stroke="#22d3ee" marker-end="url(#flow.ru-cyan)"/>
+      <path d="M370 595H690" stroke="#34d399" marker-end="url(#flow.ru-green)"/>
+      <path d="M1030 345H1080" stroke="#22d3ee" marker-end="url(#flow.ru-cyan)"/>
+      <path d="M1030 595H1080" stroke="#34d399" marker-end="url(#flow.ru-green)"/>
+      <path d="M1285 410V470H1055V770H800V815" stroke="#22d3ee" marker-end="url(#flow.ru-cyan)"/>
+      <path d="M1365 660V790H870V815" stroke="#34d399" marker-end="url(#flow.ru-green)"/>
+      <path d="M835 935V995H500V1020" stroke="#22d3ee" marker-end="url(#flow.ru-cyan)"/>
+      <path d="M835 995H1170V1020" stroke="#34d399" marker-end="url(#flow.ru-green)"/>
+    </g>
+    <text x="408" y="290" font-size="27" fill="#22d3ee">SSH -T</text>
+    <text x="408" y="390" font-size="21" fill="#a5f3fc">PCM s16le</text>
+    <text x="408" y="422" font-size="21" fill="#a5f3fc">48 кГц mono</text>
+    <text x="408" y="540" font-size="27" fill="#34d399">SSH -T</text>
+    <text x="408" y="640" font-size="21" fill="#a7f3d0">PCM s16le</text>
+    <text x="408" y="672" font-size="21" fill="#a7f3d0">48 кГц mono</text>
+    <rect x="70" y="280" width="300" height="130" rx="20" fill="#082032" stroke="#22d3ee" stroke-width="2"/>
+    <text x="105" y="329" font-size="22" fill="#94a3b8">С именем</text>
+    <text x="105" y="376" font-size="34" font-weight="700">MacBook</text>
+    <rect x="70" y="530" width="300" height="130" rx="20" fill="#06261f" stroke="#34d399" stroke-width="2"/>
+    <text x="105" y="579" font-size="22" fill="#94a3b8">Без имени</text>
+    <text x="105" y="626" font-size="34" font-weight="700">Linux</text>
+    <rect x="690" y="280" width="340" height="130" rx="20" fill="#082032" stroke="#22d3ee" stroke-width="2"/>
+    <text x="715" y="327" font-size="21" fill="#94a3b8">Приём потока</text>
+    <text x="715" y="373" font-size="24">remote-mic-receive</text>
+    <rect x="690" y="530" width="340" height="130" rx="20" fill="#06261f" stroke="#34d399" stroke-width="2"/>
+    <text x="715" y="577" font-size="21" fill="#94a3b8">Приём потока</text>
+    <text x="715" y="623" font-size="24">remote-mic-receive</text>
+    <rect x="1080" y="280" width="410" height="130" rx="20" fill="#082032" stroke="#22d3ee" stroke-width="2"/>
+    <text x="1105" y="327" font-size="21" fill="#94a3b8">Источник 01</text>
+    <text x="1105" y="373" font-size="26" fill="#a5f3fc">RemoteMic · MacBook</text>
+    <rect x="1080" y="530" width="410" height="130" rx="20" fill="#06261f" stroke="#34d399" stroke-width="2"/>
+    <text x="1105" y="577" font-size="21" fill="#94a3b8">Источник 02</text>
+    <text x="1105" y="623" font-size="29" fill="#a7f3d0">RemoteMic-02</text>
+    <rect x="545" y="815" width="580" height="120" rx="22" fill="#0b1c2c" stroke="#67e8f9" stroke-width="2"/>
+    <text x="835" y="859" text-anchor="middle" font-size="23" fill="#94a3b8">Общий микшер PipeWire</text>
+    <text x="835" y="906" text-anchor="middle" font-size="36" font-weight="700" fill="#67e8f9">RemoteMic</text>
+    <rect x="330" y="1020" width="340" height="60" rx="16" fill="#082032" stroke="#22d3ee" stroke-width="2"/>
+    <text x="500" y="1060" text-anchor="middle" font-size="29">Браузер</text>
+    <text x="835" y="1060" text-anchor="middle" font-size="24" fill="#94a3b8">и / или</text>
+    <rect x="1000" y="1020" width="340" height="60" rx="16" fill="#06261f" stroke="#34d399" stroke-width="2"/>
+    <text x="1170" y="1060" text-anchor="middle" font-size="29">Voxtype</text>
+  </g>
+</svg><figcaption>Параллельные потоки от двух отправителей</figcaption></figure>
+<ol>
+<li>Клиент преобразует звук в монофонический поток <code>s16le</code> с частотой 48 кГц и передаёт по SSH без терминала. Приёмник читает <code>stdin</code>. Адрес сервера, проверку ключей и шифрование обеспечивает SSH. У скрипта нет сетевого слушателя. Можно использовать любой отправитель, который соблюдает <a href="#clients">формат потока</a>.</li>
+<li>Для каждого подключения в сеансе рабочего стола запускается отдельный приёмник: напрямую в Personal или через мост в System. Скрипт проверяет подпись, находит или создаёт общий микшер, резервирует первый свободный номер и заменяет свой процесс на <code>pw-cat</code>. Тот получает PCM и создаёт виртуальный <code>Audio/Source</code> с системным именем вида <code>RemoteMic-01</code>.</li>
+<li>Модуль PipeWire <code>libpipewire-module-combine-stream</code> работает в режиме <code>source</code>. Правило выбирает источники <code>Audio/Source</code> по системному имени <code>^RemoteMic-[0-9]+$</code> и сводит сигналы в один монофонический вход <code>RemoteMic</code>. Имена вроде <code>RemoteMic-01</code> зарезервированы для этих каналов: посторонний источник с подходящим именем тоже может попасть в микс.</li>
+<li>Браузер, программа для звонков или Voxtype читает <code>RemoteMic</code>. Отдельный канал можно выбрать, чтобы слушать только одно устройство. Воспроизведение звука в обратную сторону в эту схему не входит.</li>
+</ol>
+<h2>Почему в списке больше одного микрофона</h2>
+<p>Пример для двух соединений, пришедших по очереди:</p>
+<div class="tab"><table>
+<thead>
+<tr>
+<th>Что видно по описанию</th>
+<th><code>node.name</code></th>
+<th>Что слышно</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RemoteMic</code></td>
+<td><code>RemoteMic</code></td>
+<td>Оба потока</td>
+</tr>
+<tr>
+<td><code>RemoteMic · MacBook</code></td>
+<td><code>RemoteMic-01</code></td>
+<td>Только первый, с <code>--name "MacBook"</code></td>
+</tr>
+<tr>
+<td><code>RemoteMic-02</code></td>
+<td><code>RemoteMic-02</code></td>
+<td>Только второй, без подписи</td>
+</tr>
+</tbody>
+</table></div>
+<p>Некоторые программы показывают системное имя вместо описания <code>node.description</code>. Подпись не меняет маршрутизацию. Если два клиента назовут себя одинаково, у них останутся разные номера. Имя задаёт отправитель, поэтому оно не подтверждает его личность.</p>
+<p>Микшер имеет <code>priority.session = 2450</code>, отдельные каналы — <code>1</code>. Это помогает выбрать общий вход по умолчанию, но явный выбор в приложении или сохранённые настройки могут иметь приоритет. Скрипт не записывает постоянный вход по умолчанию. Проверьте, какой микрофон слушает приложение до подключения и после него: оно может перейти на физический вход.</p>
+<h2>Что происходит при отключении</h2>
+<figure tabindex="0" aria-label="Канал 01 освобождается и используется повторно, пока 02 и общий вход продолжают работать"><svg xmlns="http://www.w3.org/2000/svg" width="1700" height="1050" viewBox="0 0 1700 1050" role="img" aria-labelledby="lifetime.ru-title lifetime.ru-desc">
+  <title id="lifetime.ru-title">Omarchy Remote Mic — время жизни каналов</title>
+  <desc id="lifetime.ru-desc">Сначала подключается канал 01, затем канал 02. Канал 01 отключается, но 02 продолжает работать и общий RemoteMic остаётся. Новый отправитель занимает свободный канал 01. После завершения всех каналов общий RemoteMic исчезает.</desc>
+  <defs>
+    <pattern id="lifetime.ru-grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#153047" stroke-width="1" opacity="0.45"/></pattern>
+    <marker id="lifetime.ru-arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L12 6L0 12Z" fill="#22d3ee"/></marker>
+    <marker id="lifetime.ru-emerald" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L12 6L0 12Z" fill="#34d399"/></marker>
+  </defs>
+  <rect width="1700" height="1050" fill="#020617"/>
+  <rect width="1700" height="1050" fill="url(#lifetime.ru-grid)"/>
+  <g font-family="monospace" fill="#e2e8f0">
+    <text x="60" y="86" font-size="42" font-weight="700">Omarchy Remote Mic</text>
+    <text x="60" y="137" font-size="27" fill="#94a3b8">Общий вход доступен, пока подключён хотя бы один отправитель</text>
+    <!-- Цветные стрелки находятся позади карточек и полос. -->
+    <path d="M350 335H1620" fill="none" stroke="#22d3ee" stroke-width="3" marker-end="url(#lifetime.ru-arrow)"/>
+    <path d="M470 530V680" fill="none" stroke="#22d3ee" stroke-width="3" marker-end="url(#lifetime.ru-arrow)"/>
+    <path d="M720 645V680" fill="none" stroke="#34d399" stroke-width="3" marker-end="url(#lifetime.ru-emerald)"/>
+    <path d="M1220 500V525H1364V675H1315V690" fill="none" stroke="#22d3ee" stroke-width="3" marker-end="url(#lifetime.ru-arrow)"/>
+    <g stroke="#334155" stroke-width="2" stroke-dasharray="5 10" opacity="0.7">
+      <path d="M350 345V810"/><path d="M600 345V810"/><path d="M850 345V810"/><path d="M1100 345V810"/><path d="M1350 345V810"/>
+    </g>
+    <g fill="#0b1729" stroke="#334155" stroke-width="2">
+      <rect x="350" y="190" width="230" height="120" rx="18"/>
+      <rect x="600" y="190" width="230" height="120" rx="18"/>
+      <rect x="850" y="190" width="230" height="120" rx="18"/>
+      <rect x="1100" y="190" width="230" height="120" rx="18"/>
+      <rect x="1350" y="190" width="290" height="120" rx="18"/>
+    </g>
+    <g font-size="25" text-anchor="middle">
+      <text x="465" y="238" fill="#67e8f9">Занят 01</text><text x="465" y="279" fill="#94a3b8">Первый поток</text>
+      <text x="715" y="238" fill="#6ee7b7">Занят 02</text><text x="715" y="279" fill="#94a3b8">Два потока</text>
+      <text x="965" y="238" fill="#67e8f9">Ушёл 01</text><text x="965" y="279" fill="#94a3b8">02 остаётся</text>
+      <text x="1215" y="238" fill="#67e8f9">Снова 01</text><text x="1215" y="279" fill="#94a3b8">Снова два</text>
+      <text x="1495" y="238">Уходят все</text><text x="1495" y="279" fill="#94a3b8">Нет потоков</text>
+    </g>
+    <text x="60" y="376" font-size="22" fill="#94a3b8">Время →</text>
+    <text x="60" y="463" font-size="30" fill="#67e8f9">Канал 01</text>
+    <text x="60" y="578" font-size="30" fill="#6ee7b7">Канал 02</text>
+    <text x="60" y="720" font-size="28">Общий</text>
+    <text x="60" y="763" font-size="30" fill="#67e8f9">RemoteMic</text>
+    <rect x="350" y="410" width="500" height="90" rx="18" fill="#083344" stroke="#22d3ee" stroke-width="2"/>
+    <text x="600" y="466" text-anchor="middle" font-size="28" fill="#a5f3fc">Первый отправитель</text>
+    <rect x="1100" y="410" width="250" height="90" rx="18" fill="#083344" stroke="#22d3ee" stroke-width="2"/>
+    <text x="1225" y="449" text-anchor="middle" font-size="25" fill="#a5f3fc">Новый</text>
+    <text x="1225" y="482" text-anchor="middle" font-size="25" fill="#a5f3fc">отправитель</text>
+    <text x="975" y="462" text-anchor="middle" font-size="25" fill="#64748b">Свободен</text>
+    <rect x="600" y="550" width="750" height="90" rx="18" fill="#063329" stroke="#34d399" stroke-width="2"/>
+    <text x="975" y="606" text-anchor="middle" font-size="28" fill="#a7f3d0">Продолжает работать после ухода 01</text>
+    <rect x="350" y="690" width="1000" height="100" rx="18" fill="#0b2634" stroke="#67e8f9" stroke-width="2"/>
+    <text x="850" y="752" text-anchor="middle" font-size="31" fill="#a5f3fc">RemoteMic доступен непрерывно</text>
+    <rect x="1380" y="690" width="260" height="100" rx="18" fill="#0b1221" stroke="#475569" stroke-width="2" stroke-dasharray="8 7"/>
+    <text x="1510" y="733" text-anchor="middle" font-size="26" fill="#94a3b8">RemoteMic</text>
+    <text x="1510" y="770" text-anchor="middle" font-size="26" fill="#94a3b8">исчезает</text>
+    <rect x="60" y="860" width="1580" height="125" rx="22" fill="#071626" stroke="#23354d" stroke-width="2"/>
+    <text x="95" y="910" font-size="27" fill="#67e8f9">Свободный 01 можно занять снова, не прерывая 02.</text>
+    <text x="95" y="953" font-size="27" fill="#94a3b8">Общий RemoteMic исчезает только после завершения всех каналов.</text>
+  </g>
+</svg><figcaption>Канал 01 освобождается и используется повторно, пока 02 и общий вход продолжают работать</figcaption></figure>
+<p>Номера выделяет Linux, а не клиент. После отключения первого устройства второе сохраняет свой номер. Следующий отправитель может получить освободившийся <code>01</code>. При обычном завершении последнего потока исчезает и общий микрофон. При потере сети это происходит не обязательно сразу: SSH должен обнаружить разрыв. Молчание не равно отключению.</p>
+<h3>Для сопровождающих</h3>
+<ul>
+<li>Рабочий каталог — <code>remote-mic-receive</code> внутри <code>$XDG_RUNTIME_DIR</code> (если переменная не задана, используется <code>/run/user/&lt;uid&gt;</code>). Оба каталога должны принадлежать текущему пользователю и иметь режим <code>0700</code>. Файлы блокировок имеют режим <code>0600</code>.</li>
+<li><code>start.lock</code> упорядочивает запуск. <code>manager.lock</code> защищает единственный управляющий процесс. При первом подключении он запускает <code>pipewire -c</code> с временной конфигурацией для модуля микшера, не перезапуская системную аудиосессию.</li>
+<li><code>pw-cat</code> наследует блокировку <code>channel-N.lock</code> и общую блокировку <code>lease.lock</code>. После выхода процесса ядро освобождает их. Когда больше нет держателей общей блокировки, управляющий процесс завершает свой микшер и удаляет временную конфигурацию. Существующий файл блокировки сам по себе не означает занятый канал.</li>
+<li>Суммируется аудио, а не текст. Нет выбора основного говорящего, разделения голосов или автоматического подавления эха. Если два устройства рядом, возможны эхо и перегрузка сигнала. Уменьшите уровень захвата на отправителях или остановите ненужный поток.</li>
+</ul>
+<h2>Доверие и доступ</h2>
+<p>Используйте только доверенные устройства. Обычный ключ SSH может давать доступ ко всей учётной записи, а не только к микрофону. Не раздавайте личный ключ другим пользователям. Скрипт не настраивает SSH и не изолирует приложения друг от друга. Локальные программы с доступом к источникам могут читать общий звук или отдельные каналы. Не подключайте отправитель во время конфиденциального звонка без согласия участников.</p>
+<p><a href="#start">Быстрый старт</a> · <a href="#checks">Диагностика</a> · <a href="https://docs.pipewire.org/page_module_combine_stream.html">PipeWire Combine Stream</a></p>
+<a class="top" href="#start">Наверх ↑</a></section>
+<section id="checks"><div class="eyebrow">04 / 05</div>
+<h1>Диагностика и проверка</h1>
+<p><a href="index.html#checks">English</a> · <strong>Русский</strong></p>
+<h2>Статус плагина</h2>
+<pre><code class="language-sh">omarchy-shell alexbic.remote-mic status
+</code></pre>
+<p><code>channels</code> — число отдельных каналов, <code>mixers</code> — число общих входов. <code>selected</code> показывает выбор рабочего стола: <code>mix</code> — общий, <code>channel</code> — отдельный, <code>other</code> — другой источник, <code>none</code> — нет доступного входа по умолчанию. Это не измерение громкости или состояния SSH.</p>
+<div class="tab"><table>
+<thead>
+<tr>
+<th><code>state</code></th>
+<th>Значение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>unavailable</code></td>
+<td>PipeWire не готов. Проверьте пользовательский сеанс.</td>
+</tr>
+<tr>
+<td><code>idle</code></td>
+<td>Нет микшера и каналов. Запустите отправитель.</td>
+</tr>
+<tr>
+<td><code>ready</code></td>
+<td>Один микшер и хотя бы один канал. Проверьте вход в приложении.</td>
+</tr>
+<tr>
+<td><code>partial</code></td>
+<td>Не хватает микшера или канала. Повторите после подключения.</td>
+</tr>
+<tr>
+<td><code>conflict</code></td>
+<td>Несколько микшеров. Выясните, кому принадлежат узлы.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Если команда не найдена в IPC, проверьте <code>omarchy plugin list --json</code> и включите установленный плагин через <code>omarchy plugin enable alexbic.remote-mic</code>.</p>
+<h2>Проверка на двух устройствах</h2>
+<ol>
+<li>На отправителе выполните проверку <code>READY</code> для своего режима из <a href="#install">инструкции</a>. Она не включает микрофон. Если нет ответа, проверьте путь, права на запуск скрипта, пользователя SSH и графическую сессию Linux.</li>
+<li>Запустите <strong>один</strong> отправитель. На принимающем компьютере выполните:</li>
+</ol>
+<pre><code class="language-sh">wpctl status
+wpctl status -n
+wpctl inspect @DEFAULT_AUDIO_SOURCE@
+</code></pre>
+<p>Первая команда показывает описания, вторая — системные имена, третья — текущий вход по умолчанию. Для одного отправителя ожидайте общий <code>RemoteMic</code> и один канал. Наличие устройств ещё не доказывает, что идёт звук.</p>
+<ol>
+<li>В настройках приложения выберите <code>RemoteMic</code>. Вне звонка произнесите короткую фразу и посмотрите на индикатор входа. Если используете Voxtype с режимом удержания <code>F9</code>, поставьте курсор в тестовое поле, удерживайте <code>F9</code>, скажите фразу и отпустите клавишу. Текст должен появиться в поле. При другой настройке используйте своё сочетание.</li>
+<li>Если есть второй клиент, дайте ему другую подпись. Говорите по очереди, не меняя вход приложения. Остановите первый клиент. Проверьте, что второй по-прежнему слышен. Остановите последний: общий вход должен исчезнуть. Проверьте, на какой вход переключилось приложение.</li>
+</ol>
+<h2>Если System не подключается</h2>
+<p>Проверьте системный сокет и пользовательский мост с рабочего стола получателя:</p>
+<pre><code class="language-sh">systemctl status remotemic.socket --no-pager
+systemctl --user status remotemic-bridge.service --no-pager
+journalctl --user -u remotemic-bridge.service -n 20 --no-pager
+</code></pre>
+<p>В сеансе отправителя проверьте <code>id -nG</code>. Для System нужен доступ к <code>remotemic-users</code>, а не к группе <code>remotemic</code>. Если групповой доступ менялся, откройте новое SSH-соединение. Код 1 без текста возможен при отказе в доступе, отсутствии моста или сбое приёмника. В журналах могут быть UID и системные сведения. Не публикуйте их без проверки.</p>
+<h2>Если что-то пошло не так</h2>
+<div class="tab"><table>
+<thead>
+<tr>
+<th>Симптом</th>
+<th>Что проверить</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Host key verification failed</code></td>
+<td>Сверьте адрес и отпечаток с администратором. Не отключайте проверку ключа.</td>
+</tr>
+<tr>
+<td><code>Permission denied</code> при SSH</td>
+<td>Указан ли нужный пользователь Linux? Доступен ли его разрешённый ключ через SSH-агент отправителя? Команда с <code>BatchMode=yes</code> не запрашивает пароль.</td>
+</tr>
+<tr>
+<td><code>not found</code>, <code>usage</code> или код 2 при разборе имени</td>
+<td>Скопируйте <a href="#clients">строку именно для Вашего клиента</a>. Закройте кавычки пути до <code>--name</code>. Для проверки уберите параметр вместе со значением.</td>
+</tr>
+<tr>
+<td><code>pw-dump failed</code> или ошибка runtime-каталога</td>
+<td>Проверьте <code>wpctl status</code> в сеансе владельца рабочего стола, а не под отдельным логином отправителя System. Не запускайте приёмник от root и не ослабляйте права каталога.</td>
+</tr>
+<tr>
+<td><code>private mixer exited</code> или тайм-аут запуска</td>
+<td>Проверьте наличие модуля <code>libpipewire-module-combine-stream</code> и доступ к пользовательской сессии PipeWire.</td>
+</tr>
+<tr>
+<td><code>old mixer</code>, <code>migration required</code> или <code>managed mixer is unavailable</code></td>
+<td>Согласуйте остановку отправителей с их владельцами. Дождитесь исчезновения прежнего микшера, затем подключайте устройства заново. Если чужой источник уже называется <code>RemoteMic</code>, сначала выясните его назначение. Не удаляйте блокировки вручную.</td>
+</tr>
+<tr>
+<td>Видны устройства, но звука нет</td>
+<td>Проверьте разрешение на микрофон, выбранное устройство и отключение звука на отправителе. Проверьте, что SSH читает <code>stdin</code> и в нём именно звук. Затем выберите отдельный канал и сравните с общим.</td>
+</tr>
+<tr>
+<td>Звук слишком быстрый, медленный или искажён</td>
+<td>Проверьте <code>s16le</code>, 48 кГц, один канал, без заголовка, псевдотерминала и текстовых данных. Не объединяйте <code>stderr</code> с аудио.</td>
+</tr>
+<tr>
+<td>Звук есть, но текста нет</td>
+<td>Проверьте вход Voxtype, режим диктовки, клавишу и фокус поля. <code>RemoteMic</code> не вставляет текст.</td>
+</tr>
+<tr>
+<td>После остановки видно общее устройство</td>
+<td>Убедитесь, что другие отправители завершили передачу. При обрыве дождитесь закрытия сеанса SSH. Не завершайте все процессы <code>pw-cat</code> по имени.</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Автотесты из корня проекта</h2>
+<p>Помимо <a href="#start">зависимостей приёмника</a>, нужны <code>dbus-run-session</code>, <code>wpctl</code> и WirePlumber с профилем <code>policy</code>. У скрипта должен быть бит исполнения. Выполняйте последовательно, без <code>python -O</code>:</p>
+<pre><code class="language-sh">export TMPDIR=&quot;${TMPDIR:-$XDG_RUNTIME_DIR}&quot;
+python3 -B -m unittest -q
+dbus-run-session -- python3 -B accept_pipewire.py ./remote-mic-receive
+dbus-run-session -- python3 -B accept_pipewire.py ./remote-mic-receive names
+dbus-run-session -- python3 -B accept_pipewire.py ./remote-mic-receive stress
+</code></pre>
+<ul>
+<li>Модульные тесты проверяют аргументы, блокировки, создание и завершение микшера.</li>
+<li>Базовый сценарий сравнивает тоны 440, 660 и 880 Гц в миксе и в отдельном канале. Проверяет отключение одного клиента, повторное подключение, EOF и новый сеанс.</li>
+<li><code>names</code> проверяет одинаковые подписи, кириллицу, кавычки, пустое имя и повторное использование номера без замены общего входа.</li>
+<li><code>stress</code> проверяет одновременный старт восьми синтетических клиентов и исчезновение источников после аварийного завершения клиентов. Это не заявленный предел подключений.</li>
+</ul>
+<p>Интеграционные сценарии создают отдельный D-Bus и изолированные экземпляры PipeWire и WirePlumber. Они не проверяют реальную сеть, SSH, доступ к физическому микрофону или качество распознавания речи. Для замера нужен полный объём в 96 000 байт. Тест отдельно ждёт до пяти секунд на запуск и до пяти секунд на сбор данных с момента первого байта. Задержку запуска он выводит отдельно. Для анализа частот берётся последняя половина секунды. При неполной выборке сохраните этап, объём и задержку из сообщения об ошибке.</p>
+<a class="top" href="#start">Наверх ↑</a></section>
+<section id="security"><div class="eyebrow">05 / 05</div>
+<h1>Кто может передавать звук</h1>
+<p><a href="index.html#security">English</a> · <strong>Русский</strong></p>
+<p><strong>Считайте каждый разрешённый микрофон участником разговора.</strong> Любой отправитель может подать произвольный звук в диктовку или звонок. Не используйте подпись устройства для проверки личности. У сертификатов и ключей SSH своя задача: проверка соединения и входа.</p>
+<p>Служба плагина работает внутри Omarchy без песочницы. Она возвращает только состояние, счётчики и тип входа по умолчанию. Проверяйте код перед включением. Отключение диагностики не запрещает запуск приёмника.</p>
+<h2>Две границы доступа</h2>
+<ul>
+<li><strong>Personal:</strong> SSH-пользователь владеет сеансом PipeWire. Не давайте другим людям его пароль или личный ключ. Программа не ограничивает права обычной оболочки.</li>
+<li><strong>System:</strong> системный сокет принимает локальные процессы с правом записи, в том числе процессы членов <code>remotemic-users</code>. Проверка группы производится ядром при подключении. Это право действует и без SSH. Посредник получает UID отправителя от ядра, проверяет UID моста, а мост проверяет UID посредника. Отправителю не требуется доступ к сокету PipeWire рабочего стола. Это не защита от администратора или скомпрометированного владельца сеанса.</li>
+<li>Не добавляйте пользователей в служебную группу <code>remotemic</code>. Не открывайте каталог <code>/run/user</code> для других логинов. Не отключайте проверку ключа сервера.</li>
+<li>Для устройства без терминала администратор может ограничить отдельный ключ в OpenSSH через <code>restrict</code> и фиксированную команду. При этом динамические параметры клиента сами собой не передаются. Не выполняйте текст удалённой команды через <code>eval</code>. Установщик не изменяет SSH, PAM или ключи.</li>
+</ul>
+<h2>Во время работы</h2>
+<p>Звук идёт, пока работает отправитель, даже когда диктовка выключена. Приёмник не сохраняет PCM в файл. Подписи видны локальным приложениям и могут появляться в списке процессов. Служба пишет в журнал UID и события сеанса. Не включайте в подписи личные данные. Другие локальные приложения с правами на запись с микрофона могут слышать микс.</p>
+<p>В System лимит соединений общий для всех. Разрешённый отправитель может занять свободные каналы. Непрерывная передача не ограничена по времени. Для срочной остановки всех системных потоков владелец рабочего стола может остановить мост: <code>systemctl --user stop remotemic-bridge.service</code>. Это не останавливает Personal. Для постоянного отзыва следуйте <a href="#install">инструкции</a>: старые процессы сохраняют группы, а обычный вход по SSH остаётся возможным.</p>
+<h2>Перед обновлением</h2>
+<p>Проверяйте содержимое скриптов и доверяйте только собственной защищённой копии исходников. Не меняйте их во время установки. Контрольная сумма при удалении проверяет сохранность файлов, а не авторство. Изменившуюся версию установщик не перезаписывает. При отказе системной команды автоматического отката аккаунтов и состояния systemd нет. Проверьте файлы и службы перед повтором. Не отправляйте ключи, записи разговоров или необработанные журналы в публичные обсуждения.</p>
+<a class="top" href="#start">Наверх ↑</a></section>
+</main><footer>Omarchy Remote Mic · Руководство <a href="#start">Наверх ↑</a></footer></body></html>

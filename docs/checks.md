@@ -1,9 +1,29 @@
-# Диагностика и проверка
+# Troubleshooting and checks
 
-## Проверка на двух устройствах
+**English** · [Русский](checks.ru.md)
 
-1. На отправителе выполните проверку `READY` для своего режима из [инструкции](system.md). Она не включает микрофон. Если нет ответа, проверьте путь, права на запуск скрипта, пользователя SSH и графическую сессию Linux.
-2. Запустите **один** отправитель. На принимающем компьютере выполните:
+## Plugin status
+
+```sh
+omarchy-shell alexbic.remote-mic status
+```
+
+`channels` counts individual sources and `mixers` counts shared inputs. `selected` is the desktop default: `mix` for the mix, `channel` for one sender, `other` for a different source and `none` when there is no available default. This does not measure loudness or SSH health.
+
+| `state` | Meaning |
+|---|---|
+| `unavailable` | PipeWire is not ready. Check the desktop session. |
+| `idle` | No mixer or channels. Start a sender. |
+| `ready` | One mixer and at least one channel. Check the app input. |
+| `partial` | Missing mixer or channel. Retry after the connection settles. |
+| `conflict` | Multiple mixers. Identify the owners of the nodes. |
+
+If the IPC target is missing, check `omarchy plugin list --json` and enable the installed plugin with `omarchy plugin enable alexbic.remote-mic`.
+
+## Check with two devices
+
+1. Run the [readiness check](system.md) on the sender. It does not open the mic. If it fails, check the executable path, permissions, SSH user and desktop session.
+2. Start **one** sender and run these commands on the receiver:
 
 ```sh
 wpctl status
@@ -11,14 +31,14 @@ wpctl status -n
 wpctl inspect @DEFAULT_AUDIO_SOURCE@
 ```
 
-Первая команда показывает описания, вторая — системные имена, третья — текущий вход по умолчанию. Для одного отправителя ожидайте общий `RemoteMic` и один канал. Наличие устройств ещё не доказывает, что идёт звук.
+Compare descriptions, system names and the default input. Expect `RemoteMic` plus one channel. Visible nodes alone do not prove audio is flowing.
 
-3. В настройках приложения выберите `RemoteMic`. Вне звонка произнесите короткую фразу и посмотрите на индикатор входа. Если используете Voxtype с режимом удержания `F9`, поставьте курсор в тестовое поле, удерживайте `F9`, скажите фразу и отпустите клавишу. Текст должен появиться в поле. При другой настройке используйте своё сочетание.
-4. Если есть второй клиент, дайте ему другую подпись. Говорите по очереди, не меняя вход приложения. Остановите первый клиент. Проверьте, что второй по-прежнему слышен. Остановите последний: общий вход должен исчезнуть. Проверьте, на какой вход переключилось приложение.
+3. Select `RemoteMic` in the app. Outside a call, speak briefly and watch the input meter. For Voxtype with push-to-talk on `F9`, focus a test field, hold the key, speak and release. Check the inserted text. Use your own shortcut if different.
+4. Give a second sender another label. Speak in turn without changing the app input. Stop the first sender and confirm the second is still audible. After stopping both, check which mic the app uses.
 
-## Если System не подключается
+## System connection failures
 
-Проверьте системный сокет и пользовательский мост с рабочего стола получателя:
+On the receiving desktop check the socket and bridge:
 
 ```sh
 systemctl status remotemic.socket --no-pager
@@ -26,26 +46,26 @@ systemctl --user status remotemic-bridge.service --no-pager
 journalctl --user -u remotemic-bridge.service -n 20 --no-pager
 ```
 
-В сеансе отправителя проверьте `id -nG`. Для System нужен доступ к `remotemic-users`, а не к группе `remotemic`. Если групповой доступ менялся, откройте новое SSH-соединение. Код 1 без текста возможен при отказе в доступе, отсутствии моста или сбое приёмника. В журналах могут быть UID и системные сведения. Не публикуйте их без проверки.
+Check `id -nG` in a fresh SSH session. You need `remotemic-users`, not `remotemic`. Exit 1 without output may mean denied access, a missing bridge or a receiver failure. Logs may include UIDs and system information. Redact before sharing.
 
-## Если что-то пошло не так
+## Common symptoms
 
-| Симптом | Что проверить |
+| Symptom | What to check |
 |---|---|
-| `Host key verification failed` | Сверьте адрес и отпечаток с администратором. Не отключайте проверку ключа. |
-| `Permission denied` при SSH | Указан ли нужный пользователь Linux? Доступен ли его разрешённый ключ через SSH-агент отправителя? Команда с `BatchMode=yes` не запрашивает пароль. |
-| `not found`, `usage` или код 2 при разборе имени | Скопируйте [строку именно для Вашего клиента](clients.md). Закройте кавычки пути до `--name`. Для проверки уберите параметр вместе со значением. |
-| `pw-dump failed` или ошибка runtime-каталога | Проверьте `wpctl status` в сеансе владельца рабочего стола, а не под отдельным логином отправителя System. Не запускайте приёмник от root и не ослабляйте права каталога. |
-| `private mixer exited` или тайм-аут запуска | Проверьте наличие модуля `libpipewire-module-combine-stream` и доступ к пользовательской сессии PipeWire. |
-| `old mixer`, `migration required` или `managed mixer is unavailable` | Согласуйте остановку отправителей с их владельцами. Дождитесь исчезновения прежнего микшера, затем подключайте устройства заново. Если чужой источник уже называется `RemoteMic`, сначала выясните его назначение. Не удаляйте блокировки вручную. |
-| Видны устройства, но звука нет | Проверьте разрешение на микрофон, выбранное устройство и отключение звука на отправителе. Проверьте, что SSH читает `stdin` и в нём именно звук. Затем выберите отдельный канал и сравните с общим. |
-| Звук слишком быстрый, медленный или искажён | Проверьте `s16le`, 48 кГц, один канал, без заголовка, псевдотерминала и текстовых данных. Не объединяйте `stderr` с аудио. |
-| Звук есть, но текста нет | Проверьте вход Voxtype, режим диктовки, клавишу и фокус поля. `RemoteMic` не вставляет текст. |
-| После остановки видно общее устройство | Убедитесь, что другие отправители завершили передачу. При обрыве дождитесь закрытия сеанса SSH. Не завершайте все процессы `pw-cat` по имени. |
+| `Host key verification failed` | Verify the address and fingerprint with the administrator. Never bypass verification. |
+| `Permission denied` | Check the Linux login and authorized key. `BatchMode=yes` does not prompt. |
+| `not found`, `usage` or exit 2 | Copy the [correct command](clients.md). Close the path quotes before `--name` or try without the option and value. |
+| `pw-dump failed` or runtime directory error | Run `wpctl status` as the desktop owner. Do not use root or relax permissions. |
+| `private mixer exited` or timeout | Check `libpipewire-module-combine-stream` and session access. |
+| `old mixer`, `migration required` or `managed mixer is unavailable` | Coordinate shutdown, wait for the old mixer to disappear and reconnect. Identify foreign sources before acting. Never delete locks manually. |
+| Sources appear but are silent | Check permissions, selected mic, mute and SSH stdin. Compare an individual channel with the mix. |
+| Wrong speed or distortion | Verify mono `s16le` at 48 kHz without a header, PTY or logs. Keep stderr separate. |
+| Voice but no text | Check Voxtype input, shortcut, mode and focus. RemoteMic does not type text. |
+| Mix persists | Check for other senders and wait for SSH disconnect detection. Do not kill all `pw-cat` processes. |
 
-## Автотесты из корня проекта
+## Automated tests from the project root
 
-Помимо [зависимостей приёмника](../README.md), нужны `dbus-run-session`, `wpctl` и WirePlumber с профилем `policy`. У скрипта должен быть бит исполнения. Выполняйте последовательно, без `python -O`:
+In addition to [receiver dependencies](../README.md), install `dbus-run-session`, `wpctl` and WirePlumber with the `policy` profile. Keep the executable bit and run sequentially without `python -O`:
 
 ```sh
 export TMPDIR="${TMPDIR:-$XDG_RUNTIME_DIR}"
@@ -55,9 +75,6 @@ dbus-run-session -- python3 -B accept_pipewire.py ./remote-mic-receive names
 dbus-run-session -- python3 -B accept_pipewire.py ./remote-mic-receive stress
 ```
 
-- Модульные тесты проверяют аргументы, блокировки, создание и завершение микшера.
-- Базовый сценарий сравнивает тоны 440, 660 и 880 Гц в миксе и в отдельном канале. Проверяет отключение одного клиента, повторное подключение, EOF и новый сеанс.
-- `names` проверяет одинаковые подписи, кириллицу, кавычки, пустое имя и повторное использование номера без замены общего входа.
-- `stress` проверяет одновременный старт восьми синтетических клиентов и исчезновение источников после аварийного завершения клиентов. Это не заявленный предел подключений.
+Unit tests check arguments, locks and mixer lifetime. The base case measures 440, 660 and 880 Hz tones in the mix and an individual channel through disconnect, reuse, EOF and reconnect. `names` covers identical, Cyrillic, quoted and empty labels. `stress` starts eight synthetic clients concurrently and checks cleanup after forced disconnects. This is not a capacity claim.
 
-Интеграционные сценарии создают отдельный D-Bus и изолированные экземпляры PipeWire и WirePlumber. Они не проверяют реальную сеть, SSH, доступ к физическому микрофону или качество распознавания речи. Для замера нужен полный объём в 96 000 байт. Тест отдельно ждёт до пяти секунд на запуск и до пяти секунд на сбор данных с момента первого байта. Задержку запуска он выводит отдельно. Для анализа частот берётся последняя половина секунды. При неполной выборке сохраните этап, объём и задержку из сообщения об ошибке.
+Tests isolate D-Bus, PipeWire and WirePlumber, not real SSH, hardware or transcription. Collect a full 96,000-byte window with separate five-second startup and collection deadlines. Analyze the final half second. For short reads note the stage, byte count and delay.

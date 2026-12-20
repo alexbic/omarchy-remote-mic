@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';img-src data:;base-uri 'none'"><title>Omarchy Remote Mic · Руководство</title><style>
+<!doctype html><html lang="{{lang}}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';img-src data:;base-uri 'none'"><title>Omarchy Remote Mic · {{guide}}</title><style>
 *{box-sizing:border-box}
 html{background:#070e1b;color:#dbe5f3;scroll-padding-top:6rem;font:17px/1.65 system-ui,sans-serif}
 body{margin:0}
@@ -34,15 +34,16 @@ aside a+a{border-color:#514371;background:linear-gradient(116deg,#211e40,#10182e
 section+section{border-top:1px solid #29394f;padding-top:38px}section+section h1{font-size:clamp(29px,4vw,41px);margin:.3em 0 .8em}h2{font-size:1.32em}h2[id]:target{color:#7cfade}li::marker{color:#65d7bb}pre{border-left:3px solid #4ec9b3;font-size:.93em}pre code{user-select:all}figure{margin-inline:0}figure svg{min-width:720px}.tab{background:#0b172a}.tab table{min-width:525px}figcaption{padding:8px 16px;color:#b9cce1;font-size:.88em}.top{font-size:.9em}footer{border-top:1px solid #283a4f;padding-top:18px}footer a{float:right}
 @media(max-width:680px){html{font-size:16px;scroll-padding-top:8rem}header{font-size:12px}header small{display:none}nav>div{gap:6px 16px;justify-content:flex-start}nav a{font-size:13px}aside{grid-template-columns:1fr}aside a{font-size:15px;padding:14px}figure svg{min-width:660px}section{margin-bottom:36px}pre{padding:13px}td,th{padding:8px}.tab table{min-width:0;font-size:.85em}h2{font-size:1.22em}}
 @media print{nav,.top{display:none}figure,pre,aside{break-inside:avoid}svg,figure svg{min-width:0}*{print-color-adjust:exact}html{font-size:12px}}
+header{flex-wrap:wrap}header a{font:600 15px system-ui;letter-spacing:0}header small{margin-left:auto}header b{letter-spacing:0}
 </style><body>
-<header><b><i></i> OMARCHY REMOTE MIC</b><small>PIPEWIRE &nbsp; / &nbsp; SSH &nbsp; / &nbsp; PCM 48 kHz</small></header>
-<nav aria-label="Разделы"><div><a href="#start">Обзор</a><a href="#install">Установка</a><a href="#clients">Отправители</a><a href="#architecture">Схемы</a><a href="#checks">Диагностика</a><a href="#security">Доступ</a></div></nav>
-<main><section id="start"><div class="eyebrow">РУКОВОДСТВО &nbsp; / &nbsp; LINUX</div>
+<header><b><i></i> OMARCHY REMOTE MIC</b><small>PIPEWIRE &nbsp; / &nbsp; SSH &nbsp; / &nbsp; PCM 48 kHz</small><a lang="{{other}}" hreflang="{{other}}" href="{{url}}">{{language}}</a></header>
+<nav aria-label="{{menu}}"><div>{{links}}</div></nav>
+<main><section id="start"><div class="eyebrow">{{guide}} &nbsp; / &nbsp; LINUX</div>
 <h1>Omarchy <span>Remote Mic</span></h1>
-<p>Передайте звук с ноутбука на Linux по SSH. В звонке или диктовке выберите <strong>RemoteMic</strong> — общий вход, в котором слышны все подключённые микрофоны.</p>
-<aside><a href="#personal"><b>Personal ↘</b>Вы входите по SSH под владельцем рабочего стола. Установка без прав администратора.<code>--mode personal</code></a>
-<a href="#system"><b>System ↘</b>Разные учётные записи передают звук на один рабочий стол. Доступ выдаёт администратор.<code>--mode system</code></a></aside>
+<p>{{intro}}</p>
+<aside><a href="#personal"><b>Personal ↘</b>{{owner}}<code>omarchy plugin add</code></a>
+<a href="#system"><b>System ↘</b>{{multi}}<code>--mode system</code></a></aside>
 {{overview}}
-<p>Один микрофон в меню без номера — общий вход. Подписанные или пронумерованные строки — отдельные каналы. Ничего регистрировать не нужно. Чтобы отключить передачу, остановите отправителя, а не только диктовку.</p></section>
+<p>{{how}}</p></section>
 {{sections}}
-</main><footer>Omarchy Remote Mic · Автономное руководство <a href="#start">Наверх ↑</a></footer></body></html>
+</main><footer>Omarchy Remote Mic · {{guide}} <a href="#start">{{top}} ↑</a></footer></body></html>
