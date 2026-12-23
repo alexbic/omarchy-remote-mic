@@ -1,4 +1,6 @@
+import base64
 import contextlib
+import zlib
 import fcntl
 import importlib.machinery
 import importlib.util
@@ -156,13 +158,10 @@ class ReceiverTests(unittest.TestCase):
             r.has_mixer(good + good)
         self.assertFalse(r.has_mixer([]))
 
-    def test_dump_is_bounded_and_does_not_consume_stdin(self):
-        with patch.object(r.subprocess, 'run', return_value=Mock(stdout='[]')) as run:
-            self.assertEqual(r.dump_nodes(), [])
-        args, kw = run.call_args
-        self.assertEqual(args[0], ['/usr/bin/pw-dump'])
-        self.assertIs(kw['stdin'], subprocess.DEVNULL)
-        self.assertGreater(kw['timeout'], 0)
+    def test_dump_spawn_failure_is_sanitized(self):
+        with patch.object(r.subprocess, 'Popen', side_effect=OSError('secret')):
+            with self.assertRaisesRegex(r.ReceiverError, '^pw-dump failed$'):
+                r.dump_nodes()
 
     def test_exact_channel_command(self):
         argv = r.channel_command(2)
@@ -310,11 +309,6 @@ class ReceiverTests(unittest.TestCase):
                 r.acquire_channel()
             start.assert_not_called()
 
-    def test_dump_timeout_is_explicit(self):
-        with patch.object(r.subprocess, 'run', side_effect=subprocess.TimeoutExpired('pw-dump', 3)):
-            with self.assertRaisesRegex(r.ReceiverError, 'pw-dump failed'):
-                r.dump_nodes()
-
     def test_startup_releases_start_lock_when_cleanup_has_lease(self):
         lease = r.open_lock(self.dfd, 'lease.lock')
         fcntl.flock(lease, fcntl.LOCK_EX)
@@ -329,6 +323,200 @@ class ReceiverTests(unittest.TestCase):
                 os.close(startup)
         finally:
             os.close(lease)
+
+
+class DumpTests(unittest.TestCase):
+    # Only synthetic Python children: no shell, PipeWire, network or fixture files.
+    def run_dump(self, code, fails=False, timeout=0.3):
+        popen = subprocess.Popen
+        children = []
+
+        def spawn(argv, **kw):
+            self.assertEqual(argv, ['/usr/bin/pw-dump', 'RemoteMic'])
+            self.assertEqual(kw['stdin'], subprocess.DEVNULL)
+            self.assertEqual(kw['stderr'], subprocess.DEVNULL)
+            self.assertEqual(kw['stdout'], subprocess.PIPE)
+            self.assertFalse(kw.get('text', False))
+            child = popen(['/usr/bin/python3', '-B', '-c', code], **kw)
+            children.append(child)
+            return child
+
+        start = r.time.monotonic()
+        try:
+            with patch.object(r.subprocess, 'Popen', side_effect=spawn), \
+                 patch.object(r, 'DUMP_TIMEOUT', timeout, create=True):
+                if fails:
+                    with self.assertRaisesRegex(r.ReceiverError, '^pw-dump failed$') as caught:
+                        r.dump_nodes()
+                    self.assertIsNone(caught.exception.__cause__)
+                    result = None
+                else:
+                    result = r.dump_nodes()
+            self.assertLess(r.time.monotonic() - start, 2)
+            for child in children:
+                self.assertIsNotNone(child.returncode, 'child was not reaped')
+                self.assertTrue(child.stdout.closed)
+                with self.assertRaises(ChildProcessError):
+                    os.waitpid(child.pid, os.WNOHANG)
+            return result
+        finally:
+            for child in children:
+                if child.poll() is None:
+                    child.kill()
+                    child.wait()
+                child.stdout.close()
+
+    def payload(self, data, fails=False):
+        encoded = base64.b64encode(zlib.compress(data))
+        return self.run_dump('import os, base64, zlib; data = zlib.decompress(base64.b64decode('
+                             + repr(encoded) + '))\n'
+                             'while data:\n'
+                             ' n = os.write(1, data); data = data[n:]\n', fails)
+
+    def test_empty_and_array(self):
+        for data in (b'', b'[]', b' \n[ ]\t'):
+            self.assertEqual(self.payload(data), [])
+
+    def test_byte_limit_inclusive_and_sentinel(self):
+        limit = 256 * 1024
+        for size in (limit - 1, limit, limit + 1):
+            with self.subTest(size=size):
+                self.payload(b'[]' + b' ' * (size - 2), size > limit)
+        # Count bytes, not Unicode code points, and never interpret a prefix as absence.
+        self.payload(b'[{"padding":"' + 'я'.encode() * (limit // 2) + b'"}]', True)
+        self.run_dump('import os, time\nos.write(1, b"[]" + b" " * (256*1024-1))\ntime.sleep(10)', True)
+
+    def test_item_boundaries(self):
+        for count in (31, 32, 33):
+            with self.subTest(count=count):
+                self.payload(r.json.dumps([{}] * count).encode(), count > 32)
+        # Reject the 33rd item before asking the decoder to build it.
+        with patch.object(r.json.JSONDecoder, 'raw_decode',
+                          wraps=r.json.JSONDecoder().raw_decode) as decode:
+            self.payload(b'[' + b'{},' * 32 + b'{}]', True)
+            self.assertEqual(decode.call_count, 32)
+
+    def test_malformed_and_shapes(self):
+        for data in (b' ', b'\n\t', b'\xff', b'{}', b'null', b'[', b'[]secret',
+                     b'[{},]', b'[,{}]', b'[{} {}]', b'[0]', b'[null]', b'[[]]',
+                     b'[{"info":null}]', b'[{"info":[]}]',
+                     b'[{"info":{"props":null}}]', b'[{"info":{"props":[]}}]',
+                     b'[{"secret":NaN}]', b'[{"a":1,"a":2}]',
+                     b'[' * 1000 + b']' * 1000):
+            with self.subTest(data=data[:80]):
+                self.payload(data, True)
+
+    def test_exact_name_minimal_retention_legacy_and_duplicates(self):
+        props = {'node.name': 'RemoteMic', 'remote.mix': 'v1',
+                 'remote.labels': 'supported'}
+        nodes = [{'id': 1, 'info': {'props': dict(props, secret='discard')}},
+                 {'info': {'props': {'node.name': 'RemoteMic-01'}}},
+                 {'info': {'props': {'node.name': 'prefixRemoteMic'}}}, {}]
+        selected = self.payload(r.json.dumps(nodes).encode())
+        self.assertEqual(selected, [{'info': {'props': props}}])
+        self.assertTrue(r.has_mixer(selected))
+        duplicate = self.payload(r.json.dumps(nodes[:1] * 2).encode())
+        with self.assertRaisesRegex(r.ReceiverError, 'multiple'):
+            r.has_mixer(duplicate)
+        legacy = self.payload(b'[{"info":{"props":{"node.name":"RemoteMic"}}}]')
+        with self.assertRaisesRegex(r.ReceiverError, 'migration'):
+            r.has_mixer(legacy)
+
+    def test_nonzero_even_with_empty_or_valid_output(self):
+        for data in (b'', b'[]', b'secret'):
+            self.run_dump('import os; os.write(1, ' + repr(data) + '); os._exit(7)', True)
+
+    def test_stdin_eof_and_stderr_flood(self):
+        self.assertEqual(self.run_dump(
+            'import os\n'
+            'assert os.read(0, 1) == b""\n'
+            'for _ in range(128): os.write(2, b"secret" * 8192)\n'
+            'os.write(1, b"[]")'), [])
+
+    def test_hangs_open_closed_and_trickling_stdout(self):
+        for prelude in ('', 'os.close(1)', 'os.write(1, b"[]"); os.close(1)'):
+            with self.subTest(prelude=prelude):
+                self.run_dump('import os, time\n' + prelude + '\ntime.sleep(10)', True)
+        self.run_dump('import os, time\nwhile True:\n os.write(1, b" "); time.sleep(0.02)', True)
+
+    def test_nesting_boundary_and_string_delimiters(self):
+        # Outer array + object + nested arrays: exactly 32 levels is allowed.
+        for depth in (31, 32, 33):
+            data = b'[{"ignored":' + b'[' * (depth - 2) + b'0' + b']' * (depth - 2) + b'}]'
+            with self.subTest(depth=depth):
+                self.payload(data, depth > 32)
+        self.payload(r.json.dumps([{'ignored': ('[{}]"\\' * 100)}]).encode())
+        self.payload(b'[{"ignored":"\xc3"}]', True)
+        self.payload(b'[{"info":{"props":{"node.name":"RemoteMic"}}}', True)
+
+    def test_reads_are_capped_before_decoding(self):
+        real_read = os.read
+        consumed = 0
+        sizes = []
+
+        def read(fd, size):
+            nonlocal consumed
+            self.assertGreater(size, 0)
+            self.assertLessEqual(size, 256 * 1024 + 1 - consumed)
+            result = real_read(fd, size)
+            consumed += len(result)
+            sizes.append(size)
+            return result
+
+        # Popen itself reads its exec-error pipe: start recording only once
+        # dump_nodes makes stdout nonblocking.
+        real_set_blocking = os.set_blocking
+        active = False
+
+        def set_blocking(fd, blocking):
+            nonlocal active
+            real_set_blocking(fd, blocking)
+            active = True
+
+        def tracked_read(fd, size):
+            return read(fd, size) if active else real_read(fd, size)
+
+        with patch.object(r.os, 'read', side_effect=tracked_read), \
+             patch.object(r.os, 'set_blocking', side_effect=set_blocking), \
+             patch.object(r, 'parse_dump') as parse:
+            self.payload(b'[]' + b' ' * (256 * 1024 - 1), True)
+            parse.assert_not_called()
+        self.assertEqual(consumed, 256 * 1024 + 1)
+        self.assertTrue(sizes)
+
+    def test_read_failure_kills_and_reaps(self):
+        real_read = os.read
+        real_set_blocking = os.set_blocking
+        active = False
+
+        def set_blocking(fd, blocking):
+            nonlocal active
+            real_set_blocking(fd, blocking)
+            active = True
+
+        def read(fd, size):
+            if active:
+                raise OSError('secret')
+            return real_read(fd, size)
+
+        with patch.object(r.os, 'read', side_effect=read), \
+             patch.object(r.os, 'set_blocking', side_effect=set_blocking):
+            self.run_dump('import os, time; os.write(1, b"[]"); time.sleep(10)', True)
+
+    def test_default_deadline_includes_spawn_read_and_wait(self):
+        self.assertEqual(r.DUMP_TIMEOUT, 3)
+        # EOF does not grant a fresh timeout to wait().
+        with patch.object(r.time, 'monotonic', side_effect=[10, 11, 12, 12.5, 12.6, 12.7]), \
+             patch.object(r.select, 'select', return_value=([123], [], [])), \
+             patch.object(r.os, 'set_blocking'), \
+             patch.object(r.os, 'read', return_value=b''), \
+             patch.object(r.subprocess, 'Popen') as spawn:
+            child = spawn.return_value
+            child.stdout.fileno.return_value = 123
+            child.wait.return_value = 0
+            self.assertEqual(r.dump_nodes(), [])
+            self.assertEqual(child.wait.call_args.kwargs['timeout'], 0.5)
+            child.kill.assert_not_called()
 
 
 if __name__ == '__main__':

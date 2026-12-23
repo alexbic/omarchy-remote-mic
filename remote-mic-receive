@@ -121,17 +121,154 @@ def reserve_number(dfd):
         number += 1
 
 
+DUMP_TIMEOUT = 3
+DUMP_BYTES = 256 * 1024
+DUMP_ITEMS = 32
+DUMP_DEPTH = 32
+
+
+def dump_objects(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError('duplicate key')
+        result[key] = value
+    return result
+
+
+def dump_constant(value):
+    raise ValueError('non-JSON constant')
+
+
+def parse_dump(data):
+    if not data:
+        # pw-dump's successful no-match response is exactly zero bytes.
+        return []
+    text = data.decode('utf-8')
+    # Bound nesting before raw_decode can allocate a recursive object graph.
+    # Delimiters inside strings (including escaped quotes) do not count.
+    depth = 0
+    quoted = escaped = False
+    for char in text:
+        if quoted:
+            if escaped:
+                escaped = False
+            elif char == '\\':
+                escaped = True
+            elif char == '"':
+                quoted = False
+        elif char == '"':
+            quoted = True
+        elif char in '[{':
+            depth += 1
+            if depth > DUMP_DEPTH:
+                raise ValueError('nesting limit')
+        elif char in ']}':
+            depth -= 1
+    decoder = json.JSONDecoder(object_pairs_hook=dump_objects,
+                               parse_constant=dump_constant)
+    end = len(text)
+
+    def skip_space(pos):
+        while pos < end and text[pos] in ' \t\r\n':
+            pos += 1
+        return pos
+
+    pos = skip_space(0)
+    if pos == end or text[pos] != '[':
+        raise ValueError('expected array')
+    pos = skip_space(pos + 1)
+    selected = []
+    count = 0
+    if pos < end and text[pos] == ']':
+        pos += 1
+    else:
+        while True:
+            if count >= DUMP_ITEMS:
+                raise ValueError('item limit')
+            item, pos = decoder.raw_decode(text, pos)
+            count += 1
+            if not isinstance(item, dict):
+                raise ValueError('expected object')
+            info = item.get('info', {})
+            if not isinstance(info, dict):
+                raise ValueError('expected info object')
+            props = info.get('props', {})
+            if not isinstance(props, dict):
+                raise ValueError('expected props object')
+            if props.get('node.name') == 'RemoteMic':
+                selected.append({'info': {'props': {
+                    key: props[key] for key in
+                    ('node.name', 'remote.mix', 'remote.labels') if key in props}}})
+            # Do not accumulate the filtered graph, even within the item cap.
+            del item, info, props
+            pos = skip_space(pos)
+            if pos < end and text[pos] == ']':
+                pos += 1
+                break
+            if pos == end or text[pos] != ',':
+                raise ValueError('expected comma')
+            pos = skip_space(pos + 1)
+    if skip_space(pos) != end:
+        raise ValueError('trailing data')
+    return selected
+
+
 def dump_nodes():
+    child = None
+    success = False
+    deadline = time.monotonic() + DUMP_TIMEOUT
+
+    def remaining():
+        delay = deadline - time.monotonic()
+        if delay <= 0:
+            raise ValueError('deadline')
+        return delay
+
     try:
-        result = subprocess.run(['/usr/bin/pw-dump'], stdin=subprocess.DEVNULL,
-                                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                text=True, timeout=3, check=True)
-        nodes = json.loads(result.stdout)
-        if not isinstance(nodes, list):
-            raise ValueError('expected array')
+        child = subprocess.Popen(['/usr/bin/pw-dump', 'RemoteMic'],
+                                 stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                 stderr=subprocess.DEVNULL, close_fds=True,
+                                 bufsize=0)
+        fd = child.stdout.fileno()
+        os.set_blocking(fd, False)
+        data = bytearray()
+        while True:
+            ready, _, _ = select.select([fd], [], [], remaining())
+            remaining()
+            if not ready:
+                raise ValueError('deadline')
+            try:
+                chunk = os.read(fd, min(65536, DUMP_BYTES + 1 - len(data)))
+            except BlockingIOError:
+                continue
+            if not chunk:
+                break
+            data.extend(chunk)
+            if len(data) > DUMP_BYTES:
+                raise ValueError('byte limit')
+        if child.wait(timeout=remaining()) != 0:
+            raise ValueError('child failed')
+        remaining()
+        nodes = parse_dump(data)
+        remaining()
+        success = True
         return nodes
-    except (OSError, ValueError, subprocess.SubprocessError) as exc:
-        raise ReceiverError('pw-dump failed: ' + str(exc)) from exc
+    except (OSError, ValueError, RecursionError, subprocess.SubprocessError):
+        raise ReceiverError('pw-dump failed') from None
+    finally:
+        if child is not None:
+            try:
+                if not success:
+                    # Only this Popen's child is ours. Never wait for pipe EOF
+                    # during cleanup; a descendant could still hold stdout.
+                    try:
+                        child.kill()
+                    except ProcessLookupError:
+                        pass
+                    child.wait()
+            finally:
+                child.stdout.close()
 
 
 def has_mixer(nodes):
